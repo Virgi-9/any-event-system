@@ -119,7 +119,7 @@ export function EnrollmentDrawer({ session, open, onClose }: EnrollmentDrawerPro
                                     </TableCell>
                                     <TableCell>
                                         {g.status === 'confirmed' && (
-                                            <Badge variant="default" className="bg-emerald-600 text-white">
+                                            <Badge variant="primary" className="bg-emerald-600 text-white">
                                                 <CheckCircle2 className="mr-1 h-3 w-3" /> Confirmed
                                             </Badge>
                                         )}

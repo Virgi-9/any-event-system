@@ -230,7 +230,7 @@ export default function CommunicationsIndex() {
                                             </TableCell>
                                             <TableCell>
                                                 {camp.status === 'sent' && (
-                                                    <Badge variant="default" className="bg-emerald-600 text-white hover:bg-emerald-700">
+                                                    <Badge variant="primary" className="bg-emerald-600 text-white hover:bg-emerald-700">
                                                         {t('status.sent', 'Delivered')}
                                                     </Badge>
                                                 )}
