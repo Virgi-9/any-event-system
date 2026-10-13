@@ -7,6 +7,7 @@ import {
     QrCode,
     Trophy,
     Truck,
+    Mail,
     Settings,
     ExternalLink,
     ChevronLeft,
@@ -42,9 +43,11 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         { label: t('nav.overview', 'Overview'), href: '/admin', icon: LayoutDashboard },
         { label: t('nav.participants', 'Participants'), href: '/participants', icon: Users },
         { label: t('nav.importWizard', 'Import Wizard'), href: '/participants/import', icon: UploadCloud },
+        { label: t('nav.agenda', 'Agenda & Sessions'), href: '/agenda', icon: Calendar },
         { label: t('nav.checkinDesk', 'Check-in Desk'), href: '/checkin', icon: QrCode },
         { label: t('nav.competitions', 'Competitions'), href: '/competitions', icon: Trophy },
         { label: t('nav.logistics', 'Logistics'), href: '/logistics', icon: Truck },
+        { label: t('nav.communications', 'Communications'), href: '/communications', icon: Mail },
         { label: t('nav.settings', 'Settings'), href: '/settings', icon: Settings },
     ];
 

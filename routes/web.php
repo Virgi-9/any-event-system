@@ -19,6 +19,10 @@ Route::get('/participants/import', function () {
     return Inertia::render('Participants/ImportWizard');
 })->name('participants.import');
 
+Route::get('/agenda', function () {
+    return Inertia::render('Agenda/Index');
+})->name('agenda.index');
+
 Route::get('/checkin', function () {
     return Inertia::render('Checkin/Scanner');
 })->name('checkin.scanner');
@@ -30,6 +34,10 @@ Route::get('/competitions', function () {
 Route::get('/logistics', function () {
     return Inertia::render('Logistics/Index');
 })->name('logistics.index');
+
+Route::get('/communications', function () {
+    return Inertia::render('Communications/Index');
+})->name('communications.index');
 
 Route::get('/portal', function () {
     return Inertia::render('Portal/Index');
