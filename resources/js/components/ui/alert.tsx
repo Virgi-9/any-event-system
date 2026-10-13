@@ -1,66 +1,55 @@
-import { cva, type VariantProps } from "class-variance-authority"
-import * as React from "react"
+import React from 'react';
+import { cn } from '@/lib/utils';
+import { AlertCircle, CheckCircle2, Info, XCircle } from 'lucide-react';
 
-import { cn } from "@/lib/utils"
-
-const alertVariants = cva(
-  "relative w-full rounded-lg border px-4 py-3 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-3 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
-  {
-    variants: {
-      variant: {
-        default: "bg-background text-foreground",
-        destructive:
-          "text-destructive-foreground [&>svg]:text-current *:data-[slot=alert-description]:text-destructive-foreground/80",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-)
-
-function Alert({
-  className,
-  variant,
-  ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
-  return (
-    <div
-      data-slot="alert"
-      role="alert"
-      className={cn(alertVariants({ variant }), className)}
-      {...props}
-    />
-  )
+export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
+    variant?: 'default' | 'destructive' | 'neutral' | 'unverified';
+    icon?: React.ReactNode;
+    title?: string;
 }
 
-function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="alert-title"
-      className={cn(
-        "col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight",
-        className
-      )}
-      {...props}
-    />
-  )
-}
+export function Alert({
+    className,
+    variant = 'default',
+    icon,
+    title,
+    children,
+    ...props
+}: AlertProps) {
+    const variantStyles: Record<string, string> = {
+        default: 'border-border bg-card text-foreground',
+        neutral: 'border-border bg-muted/40 text-foreground',
+        destructive: 'border-destructive/40 bg-destructive/10 text-destructive',
+        unverified: 'border-border bg-card text-foreground border-dashed',
+    };
 
-function AlertDescription({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="alert-description"
-      className={cn(
-        "text-muted-foreground col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed",
-        className
-      )}
-      {...props}
-    />
-  )
-}
+    const defaultIcon = () => {
+        if (icon) return icon;
+        switch (variant) {
+            case 'destructive':
+                return <XCircle className="h-4 w-4 text-destructive shrink-0" />;
+            case 'unverified':
+                return <AlertCircle className="h-4 w-4 text-muted-foreground shrink-0" />;
+            default:
+                return <Info className="h-4 w-4 text-muted-foreground shrink-0" />;
+        }
+    };
 
-export { Alert, AlertTitle, AlertDescription }
+    return (
+        <div
+            role="alert"
+            className={cn(
+                'relative w-full rounded-lg border p-4 shadow-sm flex items-start gap-3 text-sm',
+                variantStyles[variant],
+                className,
+            )}
+            {...props}
+        >
+            <div className="mt-0.5">{defaultIcon()}</div>
+            <div className="flex-1 space-y-1">
+                {title && <h5 className="font-semibold leading-none tracking-tight">{title}</h5>}
+                <div className="text-sm opacity-90">{children}</div>
+            </div>
+        </div>
+    );
+}

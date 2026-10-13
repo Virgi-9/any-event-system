@@ -1,12 +1,16 @@
-import type { InertiaLinkProps } from '@inertiajs/react';
-import { clsx } from 'clsx';
-import type { ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-export function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
-}
-
-export function toUrl(url: NonNullable<InertiaLinkProps['href']>): string {
-    return typeof url === 'string' ? url : url.url;
+export function cn(...inputs: (string | boolean | undefined | null | Record<string, boolean>)[]): string {
+    return inputs
+        .flat()
+        .filter(Boolean)
+        .map((item) => {
+            if (typeof item === 'object' && item !== null) {
+                return Object.entries(item)
+                    .filter(([, value]) => Boolean(value))
+                    .map(([key]) => key)
+                    .join(' ');
+            }
+            return item;
+        })
+        .join(' ')
+        .trim();
 }
