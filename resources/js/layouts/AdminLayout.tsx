@@ -16,6 +16,8 @@ import {
     X,
     Calendar,
     Globe,
+    FileSpreadsheet,
+    FolderKanban,
 } from 'lucide-react';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useTranslation } from '@/lib/i18n';
@@ -41,6 +43,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
     const navItems = [
         { label: t('nav.overview', 'Overview'), href: '/admin', icon: LayoutDashboard },
+        { label: t('nav.events', 'Events Hub'), href: '/events', icon: FolderKanban },
         { label: t('nav.participants', 'Participants'), href: '/participants', icon: Users },
         { label: t('nav.importWizard', 'Import Wizard'), href: '/participants/import', icon: UploadCloud },
         { label: t('nav.agenda', 'Agenda & Sessions'), href: '/agenda', icon: Calendar },
@@ -48,11 +51,13 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         { label: t('nav.competitions', 'Competitions'), href: '/competitions', icon: Trophy },
         { label: t('nav.logistics', 'Logistics'), href: '/logistics', icon: Truck },
         { label: t('nav.communications', 'Communications'), href: '/communications', icon: Mail },
+        { label: t('nav.reports', 'Reports & Exports'), href: '/reports', icon: FileSpreadsheet },
         { label: t('nav.settings', 'Settings'), href: '/settings', icon: Settings },
     ];
 
     const externalLinks = [
         { label: t('nav.publicPage', 'Public Event Page'), href: '/' },
+        { label: t('nav.register', 'Registration Form'), href: '/register' },
         { label: t('nav.guestPortal', 'Guest Portal View'), href: '/portal' },
     ];
 

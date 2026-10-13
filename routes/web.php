@@ -46,3 +46,15 @@ Route::get('/portal', function () {
 Route::get('/settings', function () {
     return Inertia::render('Settings/Index');
 })->name('settings.index');
+
+Route::get('/reports', function () {
+    return Inertia::render('Reports/Index');
+})->name('reports.index');
+
+Route::get('/events', function () {
+    return Inertia::render('Events/Index');
+})->name('events.index');
+
+Route::get('/register', function () {
+    return Inertia::render('Public/Register');
+})->name('register');
