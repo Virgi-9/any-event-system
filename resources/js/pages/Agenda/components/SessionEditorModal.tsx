@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Alert } from '@/components/ui/Alert';
 import { FormField, Label } from '@/components/ui/FormField';
 import {
     ActivityItem,
@@ -10,10 +9,11 @@ import {
     ActivityType,
     AttendanceMethod,
     mockAvailableSpeakers,
-    ActivitySpeaker,
 } from '@/mock/agenda';
 import { useTranslation } from '@/lib/i18n';
-import { AlertTriangle, Video, ShieldCheck, Check, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
+import { SessionSpeakersSelect } from './SessionSpeakersSelect';
+import { SessionHybridConfig } from './SessionHybridConfig';
 
 interface SessionEditorModalProps {
     open: boolean;
@@ -208,92 +208,20 @@ export function SessionEditorModal({ open, session, onClose, onSave }: SessionEd
                     </FormField>
                 </div>
 
-                {/* Speakers Multi-Select */}
-                <div className="space-y-1.5">
-                    <Label>{t('agenda.speakersSelectLabel', 'Assigned Keynote Speakers')}</Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {mockAvailableSpeakers.map((spk) => {
-                            const isSelected = selectedSpeakerIds.includes(spk.id);
-                            return (
-                                <button
-                                    key={spk.id}
-                                    type="button"
-                                    onClick={() => toggleSpeaker(spk.id)}
-                                    className={`flex items-center justify-between p-2 rounded-md border text-left text-xs transition-colors ${
-                                        isSelected
-                                            ? 'border-primary bg-primary/10 text-foreground font-medium'
-                                            : 'border-border bg-card text-muted-foreground hover:bg-muted'
-                                    }`}
-                                >
-                                    <div>
-                                        <div className="font-semibold text-foreground">{spk.name}</div>
-                                        <div className="text-[10px] text-muted-foreground">{spk.organization}</div>
-                                    </div>
-                                    {isSelected && <Check className="h-4 w-4 text-primary" />}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
+                <SessionSpeakersSelect
+                    selectedSpeakerIds={selectedSpeakerIds}
+                    onToggleSpeaker={toggleSpeaker}
+                    hasSpeakerOverlap={hasSpeakerOverlap}
+                />
 
-                {hasSpeakerOverlap && (
-                    <Alert
-                        variant="neutral"
-                        title={t('agenda.overlapWarningTitle', 'Speaker Schedule Overlap Warning')}
-                        icon={<AlertTriangle className="h-4 w-4 text-amber-500" />}
-                    >
-                        {t('agenda.overlapWarningDesc', 'Selected speaker is already assigned to a concurrent breakout session. PRD allows reasoned operational override.')}
-                    </Alert>
-                )}
-
-                {/* Hybrid Online Configuration */}
-                <div className="rounded-lg border border-border p-3 space-y-3 bg-muted/20">
-                    <div className="flex items-center justify-between">
-                        <label className="flex items-center gap-2 cursor-pointer select-none">
-                            <input
-                                type="checkbox"
-                                checked={isOnline}
-                                onChange={(e) => setIsOnline(e.target.checked)}
-                                className="h-4 w-4 rounded border-input text-primary focus:ring-ring"
-                            />
-                            <span className="text-xs font-semibold text-foreground">
-                                {t('agenda.enableHybrid', 'Enable Online Stream / Hybrid Access (FR-A03)')}
-                            </span>
-                        </label>
-                        {isOnline && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                                <ShieldCheck className="h-3 w-3" /> Encrypted link
-                            </span>
-                        )}
-                    </div>
-
-                    {isOnline && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            <FormField>
-                                <Label htmlFor="act-stream">{t('agenda.streamUrlLabel', 'External Stream / Meeting URL')}</Label>
-                                <Input
-                                    id="act-stream"
-                                    placeholder="https://meet.secure-internal.org/conf-key"
-                                    value={streamUrl}
-                                    onChange={(e) => setStreamUrl(e.target.value)}
-                                />
-                            </FormField>
-
-                            <FormField>
-                                <Label htmlFor="act-att">{t('agenda.attMethodLabel', 'Attendance Verification (FR-A04)')}</Label>
-                                <select
-                                    id="act-att"
-                                    className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    value={attendanceMethod}
-                                    onChange={(e) => setAttendanceMethod(e.target.value as AttendanceMethod)}
-                                >
-                                    <option value="staff_verified">Staff Manual Record</option>
-                                    <option value="self_checkin">Portal Guest Self Check-In</option>
-                                </select>
-                            </FormField>
-                        </div>
-                    )}
-                </div>
+                <SessionHybridConfig
+                    isOnline={isOnline}
+                    onIsOnlineChange={setIsOnline}
+                    streamUrl={streamUrl}
+                    onStreamUrlChange={setStreamUrl}
+                    attendanceMethod={attendanceMethod}
+                    onAttendanceMethodChange={setAttendanceMethod}
+                />
 
                 <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
                     <Button variant="outline" onClick={onClose}>
