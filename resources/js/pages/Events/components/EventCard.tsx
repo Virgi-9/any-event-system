@@ -1,0 +1,183 @@
+import React from 'react';
+import { Link } from '@inertiajs/react';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { EventItem } from '@/mock/events';
+import { useTranslation } from '@/lib/i18n';
+import {
+    Calendar,
+    Globe,
+    MapPin,
+    Copy,
+    Settings,
+    ArrowUpRight,
+    Users,
+    CheckCircle2,
+    Clock,
+    Archive,
+    Radio,
+} from 'lucide-react';
+
+interface EventCardProps {
+    event: EventItem;
+    onEdit: (event: EventItem) => void;
+    onDuplicate: (event: EventItem) => void;
+}
+
+export function EventCard({ event, onEdit, onDuplicate }: EventCardProps) {
+    const { t } = useTranslation();
+
+    const statusBadge = () => {
+        switch (event.status) {
+            case 'live':
+                return (
+                    <Badge variant="primary" icon={<Radio className="h-3 w-3 animate-pulse text-foreground" />}>
+                        {t('events.statusLive', 'Live')}
+                    </Badge>
+                );
+            case 'ready':
+                return (
+                    <Badge variant="secondary" icon={<CheckCircle2 className="h-3 w-3" />}>
+                        {t('events.statusReady', 'Ready')}
+                    </Badge>
+                );
+            case 'draft':
+                return (
+                    <Badge variant="outline" icon={<Clock className="h-3 w-3" />}>
+                        {t('events.statusDraft', 'Draft')}
+                    </Badge>
+                );
+            case 'completed':
+                return (
+                    <Badge variant="neutral" icon={<CheckCircle2 className="h-3 w-3" />}>
+                        {t('events.statusCompleted', 'Completed')}
+                    </Badge>
+                );
+            case 'archived':
+            default:
+                return (
+                    <Badge variant="outline" icon={<Archive className="h-3 w-3" />}>
+                        {t('events.statusArchived', 'Archived')}
+                    </Badge>
+                );
+        }
+    };
+
+    return (
+        <Card className="flex flex-col justify-between hover:border-border/80 transition-colors">
+            <CardHeader className="p-5 pb-3">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <CardTitle className="text-base">{event.name}</CardTitle>
+                            {statusBadge()}
+                        </div>
+                        <p className="text-xs text-muted-foreground font-mono">
+                            slug: /{event.slug}
+                        </p>
+                    </div>
+                </div>
+
+                <p className="text-xs text-muted-foreground line-clamp-2 mt-2">
+                    {event.description}
+                </p>
+
+                <div className="grid grid-cols-2 gap-2 pt-3 text-xs border-t border-border/60 mt-3">
+                    <div className="space-y-0.5">
+                        <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                            <Globe className="h-3 w-3" />
+                            {t('events.clientLabel', 'Client / Org:')}
+                        </span>
+                        <p className="font-medium text-foreground truncate">{event.client}</p>
+                    </div>
+
+                    <div className="space-y-0.5">
+                        <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {t('events.timezoneLabel', 'Timezone:')}
+                        </span>
+                        <p className="font-medium text-foreground font-mono truncate">{event.timezone}</p>
+                    </div>
+
+                    <div className="space-y-0.5">
+                        <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {t('events.venueLabel', 'Venue:')}
+                        </span>
+                        <p className="font-medium text-foreground truncate">{event.venueName}</p>
+                    </div>
+
+                    <div className="space-y-0.5">
+                        <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                            <Users className="h-3 w-3" />
+                            {t('events.participantsLabel', 'Participants:')}
+                        </span>
+                        <p className="font-medium text-foreground font-mono">
+                            {event.participantCount.toLocaleString()}
+                        </p>
+                    </div>
+                </div>
+
+                <div className="pt-3">
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                        {t('events.activeModules', 'Active Modules:')}
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                        {event.modules.registration && (
+                            <span className="px-1.5 py-0.5 rounded border border-border bg-secondary text-[10px] text-secondary-foreground font-medium">
+                                Registration
+                            </span>
+                        )}
+                        {event.modules.onlineAccess && (
+                            <span className="px-1.5 py-0.5 rounded border border-border bg-secondary text-[10px] text-secondary-foreground font-medium">
+                                Online Track
+                            </span>
+                        )}
+                        {event.modules.tournaments && (
+                            <span className="px-1.5 py-0.5 rounded border border-border bg-secondary text-[10px] text-secondary-foreground font-medium">
+                                Competitions
+                            </span>
+                        )}
+                        {event.modules.logistics && (
+                            <span className="px-1.5 py-0.5 rounded border border-border bg-secondary text-[10px] text-secondary-foreground font-medium">
+                                Logistics
+                            </span>
+                        )}
+                    </div>
+                </div>
+            </CardHeader>
+
+            <CardContent className="p-5 pt-0 border-t border-border/60 flex items-center justify-between gap-2 mt-2">
+                <div className="flex items-center gap-1.5">
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => onDuplicate(event)}
+                        className="h-8 px-2.5 text-xs gap-1"
+                        title={t('events.actionDuplicate', 'Clone from Template')}
+                    >
+                        <Copy className="h-3.5 w-3.5" />
+                        Clone
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onEdit(event)}
+                        className="h-8 px-2.5 text-xs gap-1"
+                    >
+                        <Settings className="h-3.5 w-3.5" />
+                        Config
+                    </Button>
+                </div>
+
+                <Link href="/admin">
+                    <Button size="sm" variant="default" className="h-8 px-3 text-xs gap-1">
+                        {t('events.openDashboard', 'Open Operations')}
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Button>
+                </Link>
+            </CardContent>
+        </Card>
+    );
+}

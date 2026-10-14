@@ -13,11 +13,16 @@ class FrontendPrototypeTest extends TestCase
             '/admin',
             '/participants',
             '/participants/import',
+            '/agenda',
             '/checkin',
             '/competitions',
             '/logistics',
+            '/communications',
             '/portal',
             '/settings',
+            '/reports',
+            '/events',
+            '/register',
         ];
 
         foreach ($routes as $route) {

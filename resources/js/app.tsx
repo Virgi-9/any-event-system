@@ -10,11 +10,14 @@ const appName = import.meta.env.VITE_APP_NAME || 'Event Platform';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
-    resolve: (name) =>
-        resolvePageComponent(
+    resolve: (name) => {
+        // Dynamic page resolver with Vite glob
+        const pages = import.meta.glob('./Pages/**/*.tsx');
+        return resolvePageComponent(
             `./Pages/${name}.tsx`,
-            import.meta.glob('./Pages/**/*.tsx'),
-        ) as Promise<ResolvedComponent>,
+            pages,
+        ) as Promise<ResolvedComponent>;
+    },
     setup({ el, App, props }) {
         const root = createRoot(el);
         root.render(
