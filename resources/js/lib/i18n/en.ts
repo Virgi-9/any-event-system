@@ -1,4 +1,7 @@
 export const enTranslations: Record<string, string> = {
+    'nav.dashboard': 'Dashboard',
+    'nav.collapseSidebar': 'Collapse sidebar',
+    'nav.expandSidebar': 'Expand sidebar',
     'nav.overview': 'Overview',
     'nav.participants': 'Participants',
     'nav.importWizard': 'Import Wizard',

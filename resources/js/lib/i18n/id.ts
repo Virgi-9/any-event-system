@@ -1,4 +1,7 @@
 export const idTranslations: Record<string, string> = {
+    'nav.dashboard': 'Dashboard',
+    'nav.collapseSidebar': 'Tutup bilah sisi',
+    'nav.expandSidebar': 'Buka bilah sisi',
     'nav.overview': 'Ikhtisar',
     'nav.participants': 'Peserta',
     'nav.importWizard': 'Wisaya Impor',
