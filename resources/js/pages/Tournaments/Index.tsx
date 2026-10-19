@@ -60,13 +60,13 @@ export default function TournamentsIndex() {
                 }
             />
 
-            <div className="flex items-center gap-2 mb-6 border-b border-border pb-3">
+            <div className="flex items-center gap-2 mb-6 border-b border-border pb-3 overflow-x-auto no-scrollbar">
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}
                         type="button"
                         onClick={() => setModelTab(tab.id as any)}
-                        className={`px-3 py-2 text-sm rounded-md font-medium transition-colors ${
+                        className={`min-h-[44px] px-3.5 py-2 text-sm rounded-md font-medium transition-colors shrink-0 whitespace-nowrap ${
                             modelTab === tab.id
                                 ? 'bg-accent text-accent-foreground font-semibold'
                                 : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground'
@@ -79,7 +79,7 @@ export default function TournamentsIndex() {
 
             {modelTab === 'knockout' && (
                 <div className="space-y-6">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs text-muted-foreground">
                         <span>Format: Single Elimination Best-of-3 · Seeded with Byes</span>
                         <span>Stage: Main Event Knockout</span>
                     </div>
@@ -169,12 +169,12 @@ export default function TournamentsIndex() {
 
             {modelTab === 'round_robin' && (
                 <div className="space-y-4">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs text-muted-foreground">
                         <span>Group Stage Standings · Computed from confirmed matches only</span>
                         <span>Tiebreak: Head-to-head subset, then Net Games</span>
                     </div>
 
-                    <Table>
+                    <Table minWidth="min-w-[620px]">
                         <TableHeader>
                             <TableRow>
                                 <TableHead className="w-12">Rank</TableHead>
@@ -207,12 +207,12 @@ export default function TournamentsIndex() {
 
             {modelTab === 'lobby' && (
                 <div className="space-y-4">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs text-muted-foreground">
                         <span>Multi-Entrant Lobby Aggregate · Placement Points + Eliminations</span>
                         <span>Versioned Snapshot #04</span>
                     </div>
 
-                    <Table>
+                    <Table minWidth="min-w-[560px]">
                         <TableHeader>
                             <TableRow>
                                 <TableHead className="w-12">Rank</TableHead>

@@ -151,8 +151,8 @@ export function CampaignReviewStep({
                 </label>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-border">
-                <Button variant="outline" onClick={onBack}>
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-3 border-t border-border">
+                <Button variant="outline" onClick={onBack} className="w-full sm:w-auto">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     {t('action.back', 'Back to Edit')}
                 </Button>
@@ -160,6 +160,7 @@ export function CampaignReviewStep({
                     variant="default"
                     onClick={onConfirmDispatch}
                     disabled={!isConfirmed}
+                    className="w-full sm:w-auto"
                 >
                     <Send className="mr-2 h-4 w-4" />
                     {t('comm.authorizeDispatchBtn', 'Authorize & Queue Blast')}

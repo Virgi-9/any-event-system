@@ -18,20 +18,20 @@ export function StaffLayout({
     return (
         <div className="min-h-screen bg-background text-foreground flex flex-col max-w-md mx-auto border-x border-border shadow-md">
             <header className="border-b border-border bg-card p-3 sticky top-0 z-30 flex items-center justify-between">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                     <Link
                         href="/admin"
-                        className="p-2 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground h-11 w-11 flex items-center justify-center"
+                        className="p-2 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground h-11 w-11 flex items-center justify-center shrink-0"
                         title="Back to Admin"
                     >
                         <ArrowLeft className="h-5 w-5" />
                     </Link>
-                    <div className="leading-tight">
+                    <div className="leading-tight min-w-0">
                         <div className="flex items-center gap-1.5">
-                            <QrCode className="h-4 w-4 text-primary-foreground bg-primary rounded-xs p-0.5" />
-                            <h1 className="text-sm font-semibold truncate">{title}</h1>
+                            <QrCode className="h-4 w-4 text-primary-foreground bg-primary rounded-xs p-0.5 shrink-0" />
+                            <h1 className="text-sm font-semibold truncate max-w-[130px] xs:max-w-none">{title}</h1>
                         </div>
-                        <p className="text-[11px] text-muted-foreground truncate">{pointName}</p>
+                        <p className="text-[11px] text-muted-foreground truncate max-w-[130px] xs:max-w-none">{pointName}</p>
                     </div>
                 </div>
 

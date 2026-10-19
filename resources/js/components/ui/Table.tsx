@@ -1,14 +1,21 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 
+export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
+    containerClassName?: string;
+    minWidth?: string;
+}
+
 export function Table({
     className,
+    containerClassName,
+    minWidth = 'min-w-[580px]',
     ...props
-}: React.HTMLAttributes<HTMLTableElement>) {
+}: TableProps) {
     return (
-        <div className="relative w-full overflow-auto rounded-lg border border-border">
+        <div className={cn('relative w-full overflow-x-auto rounded-lg border border-border', containerClassName)}>
             <table
-                className={cn('w-full caption-bottom text-sm text-foreground', className)}
+                className={cn('w-full caption-bottom text-sm text-foreground', minWidth, className)}
                 {...props}
             />
         </div>
@@ -61,7 +68,7 @@ export function TableHead({
     return (
         <th
             className={cn(
-                'h-11 px-4 text-left align-middle font-medium text-muted-foreground text-xs uppercase tracking-wider select-none',
+                'h-11 px-3 sm:px-4 text-left align-middle font-medium text-muted-foreground text-xs uppercase tracking-wider select-none whitespace-nowrap',
                 className,
             )}
             {...props}
@@ -75,7 +82,7 @@ export function TableCell({
 }: React.TdHTMLAttributes<HTMLTableCellElement>) {
     return (
         <td
-            className={cn('p-4 align-middle text-sm text-foreground', className)}
+            className={cn('p-3 sm:p-4 align-middle text-sm text-foreground', className)}
             {...props}
         />
     );

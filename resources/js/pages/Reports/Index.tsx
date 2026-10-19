@@ -115,18 +115,20 @@ export default function ReportsIndex() {
                     }
                 />
 
-                <div className="rounded-lg border border-border bg-card p-4 flex items-start gap-3 shadow-sm">
-                    <ShieldCheck className="h-5 w-5 text-foreground shrink-0 mt-0.5" />
-                    <div className="text-xs">
-                        <p className="font-semibold text-foreground">
-                            Formula Injection Protection Active (PRD FR-M05 & AC15)
-                        </p>
-                        <p className="text-muted-foreground mt-0.5">
-                            {t(
-                                'reports.sanitizationNotice',
-                                'All user text fields beginning with =, +, -, @ are escaped with a leading single quote before CSV/XLSX generation. Download links expire automatically after 30 days.',
-                            )}
-                        </p>
+                <div className="rounded-lg border border-border bg-card p-3 sm:p-4 flex items-start sm:items-center justify-between gap-3 shadow-sm">
+                    <div className="flex items-start gap-2.5 text-xs">
+                        <ShieldCheck className="h-4 w-4 text-foreground shrink-0 mt-0.5" />
+                        <div>
+                            <p className="font-semibold text-foreground">
+                                Formula Injection Protection Active (PRD FR-M05)
+                            </p>
+                            <p className="text-muted-foreground mt-0.5 hidden sm:block">
+                                {t(
+                                    'reports.sanitizationNotice',
+                                    'All user text fields beginning with =, +, -, @ are escaped with a leading single quote before CSV/XLSX generation. Download links expire automatically after 30 days.',
+                                )}
+                            </p>
+                        </div>
                     </div>
                 </div>
 
@@ -142,82 +144,82 @@ export default function ReportsIndex() {
                     </div>
                 )}
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                     <Card>
-                        <CardContent className="p-4 space-y-1">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-xs font-medium uppercase tracking-wider">
+                        <CardContent className="p-3 sm:p-4 space-y-1">
+                            <div className="flex items-center justify-between text-muted-foreground gap-1">
+                                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('reports.metricAvailable', 'Available Datasets')}
                                 </span>
-                                <Database className="h-4 w-4" />
+                                <Database className="h-4 w-4 shrink-0" />
                             </div>
-                            <p className="text-2xl font-bold font-mono text-foreground">
+                            <p className="text-xl sm:text-2xl font-bold font-mono text-foreground">
                                 {mockDatasets.length}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
                                 {t('reports.metricAvailableNote', 'Core & operational tables')}
                             </p>
                         </CardContent>
                     </Card>
 
                     <Card>
-                        <CardContent className="p-4 space-y-1">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-xs font-medium uppercase tracking-wider">
+                        <CardContent className="p-3 sm:p-4 space-y-1">
+                            <div className="flex items-center justify-between text-muted-foreground gap-1">
+                                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('reports.metricCompleted', 'Ready for Download')}
                                 </span>
-                                <CheckCircle2 className="h-4 w-4" />
+                                <CheckCircle2 className="h-4 w-4 shrink-0" />
                             </div>
-                            <p className="text-2xl font-bold font-mono text-foreground">
+                            <p className="text-xl sm:text-2xl font-bold font-mono text-foreground">
                                 {readyJobsCount}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
                                 {t('reports.metricCompletedNote', 'Retained for 30 days')}
                             </p>
                         </CardContent>
                     </Card>
 
                     <Card>
-                        <CardContent className="p-4 space-y-1">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-xs font-medium uppercase tracking-wider">
+                        <CardContent className="p-3 sm:p-4 space-y-1">
+                            <div className="flex items-center justify-between text-muted-foreground gap-1">
+                                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('reports.metricQueued', 'Active Jobs')}
                                 </span>
-                                <Clock className="h-4 w-4" />
+                                <Clock className="h-4 w-4 shrink-0" />
                             </div>
-                            <p className="text-2xl font-bold font-mono text-foreground">
+                            <p className="text-xl sm:text-2xl font-bold font-mono text-foreground">
                                 {activeJobsCount}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
                                 {t('reports.metricQueuedNote', 'Background queue worker')}
                             </p>
                         </CardContent>
                     </Card>
 
                     <Card>
-                        <CardContent className="p-4 space-y-1">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-xs font-medium uppercase tracking-wider">
+                        <CardContent className="p-3 sm:p-4 space-y-1">
+                            <div className="flex items-center justify-between text-muted-foreground gap-1">
+                                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('reports.metricProtection', 'Export Security')}
                                 </span>
-                                <HardDrive className="h-4 w-4" />
+                                <HardDrive className="h-4 w-4 shrink-0" />
                             </div>
-                            <p className="text-sm font-bold text-foreground flex items-center gap-1.5 pt-1.5">
-                                <span className="h-2 w-2 rounded-full bg-primary" />
+                            <p className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5 pt-1 sm:pt-1.5">
+                                <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
                                 Formula-Safe
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
                                 {t('reports.metricProtectionNote', 'Formula injection sanitized')}
                             </p>
                         </CardContent>
                     </Card>
                 </div>
 
-                <div className="flex border-b border-border gap-2">
+                <div className="flex border-b border-border gap-2 overflow-x-auto no-scrollbar">
                     <button
                         type="button"
                         onClick={() => setActiveTab('datasets')}
-                        className={`pb-2.5 px-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                        className={`pb-2.5 px-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 shrink-0 whitespace-nowrap min-h-[44px] ${
                             activeTab === 'datasets'
                                 ? 'border-primary text-foreground font-semibold'
                                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -229,7 +231,7 @@ export default function ReportsIndex() {
                     <button
                         type="button"
                         onClick={() => setActiveTab('history')}
-                        className={`pb-2.5 px-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                        className={`pb-2.5 px-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 shrink-0 whitespace-nowrap min-h-[44px] ${
                             activeTab === 'history'
                                 ? 'border-primary text-foreground font-semibold'
                                 : 'border-transparent text-muted-foreground hover:text-foreground'

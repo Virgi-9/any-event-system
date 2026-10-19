@@ -148,13 +148,13 @@ export function EventCard({ event, onEdit, onDuplicate }: EventCardProps) {
                 </div>
             </CardHeader>
 
-            <CardContent className="p-5 pt-0 border-t border-border/60 flex items-center justify-between gap-2 mt-2">
-                <div className="flex items-center gap-1.5">
+            <CardContent className="p-4 sm:p-5 pt-0 border-t border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mt-2">
+                <div className="flex items-center gap-1.5 w-full sm:w-auto">
                     <Button
                         size="sm"
                         variant="secondary"
                         onClick={() => onDuplicate(event)}
-                        className="h-8 px-2.5 text-xs gap-1"
+                        className="h-9 sm:h-8 px-3 text-xs gap-1 flex-1 sm:flex-initial"
                         title={t('events.actionDuplicate', 'Clone from Template')}
                     >
                         <Copy className="h-3.5 w-3.5" />
@@ -164,15 +164,15 @@ export function EventCard({ event, onEdit, onDuplicate }: EventCardProps) {
                         size="sm"
                         variant="outline"
                         onClick={() => onEdit(event)}
-                        className="h-8 px-2.5 text-xs gap-1"
+                        className="h-9 sm:h-8 px-3 text-xs gap-1 flex-1 sm:flex-initial"
                     >
                         <Settings className="h-3.5 w-3.5" />
                         Config
                     </Button>
                 </div>
 
-                <Link href="/admin">
-                    <Button size="sm" variant="default" className="h-8 px-3 text-xs gap-1">
+                <Link href="/admin" className="w-full sm:w-auto">
+                    <Button size="sm" variant="default" className="h-9 sm:h-8 px-3 text-xs gap-1 w-full sm:w-auto justify-center">
                         {t('events.openDashboard', 'Open Operations')}
                         <ArrowUpRight className="h-3.5 w-3.5" />
                     </Button>

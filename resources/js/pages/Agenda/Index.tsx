@@ -145,7 +145,7 @@ export default function AgendaIndex() {
             </div>
 
             {/* Day Selector Tabs */}
-            <div className="flex border-b border-border mb-6">
+            <div className="flex border-b border-border mb-6 overflow-x-auto no-scrollbar">
                 {[
                     { day: 1 as const, label: 'Day 1 (16 Oct 2026)' },
                     { day: 2 as const, label: 'Day 2 (17 Oct 2026)' },
@@ -155,7 +155,7 @@ export default function AgendaIndex() {
                         key={d.day}
                         type="button"
                         onClick={() => setSelectedDay(d.day)}
-                        className={`flex items-center gap-2 pb-3 px-4 text-sm font-medium border-b-2 transition-colors select-none ${
+                        className={`flex items-center gap-2 pb-3 px-4 text-sm font-medium border-b-2 transition-colors select-none shrink-0 whitespace-nowrap min-h-[44px] ${
                             selectedDay === d.day
                                 ? 'border-primary text-foreground font-semibold'
                                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -169,10 +169,10 @@ export default function AgendaIndex() {
 
             {/* Filter Toolbar */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mb-6">
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
                     <select
                         aria-label="Filter by venue stage"
-                        className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="h-10 sm:h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring w-full sm:w-auto"
                         value={selectedLocation}
                         onChange={(e) => setSelectedLocation(e.target.value)}
                     >
@@ -186,7 +186,7 @@ export default function AgendaIndex() {
 
                     <select
                         aria-label="Filter by activity format"
-                        className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="h-10 sm:h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring w-full sm:w-auto"
                         value={selectedType}
                         onChange={(e) => setSelectedType(e.target.value)}
                     >

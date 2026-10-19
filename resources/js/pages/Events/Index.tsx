@@ -113,93 +113,93 @@ export default function EventsIndex() {
                     }
                 />
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                     <Card>
-                        <CardContent className="p-4 space-y-1">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-xs font-medium uppercase tracking-wider">
+                        <CardContent className="p-3 sm:p-4 space-y-1">
+                            <div className="flex items-center justify-between text-muted-foreground gap-1">
+                                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('events.metricTotal', 'Total Events')}
                                 </span>
-                                <FolderKanban className="h-4 w-4" />
+                                <FolderKanban className="h-4 w-4 shrink-0" />
                             </div>
-                            <p className="text-2xl font-bold font-mono text-foreground">
+                            <p className="text-xl sm:text-2xl font-bold font-mono text-foreground">
                                 {events.length}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
                                 {t('events.metricTotalNote', 'Organizational registry')}
                             </p>
                         </CardContent>
                     </Card>
 
                     <Card>
-                        <CardContent className="p-4 space-y-1">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-xs font-medium uppercase tracking-wider">
+                        <CardContent className="p-3 sm:p-4 space-y-1">
+                            <div className="flex items-center justify-between text-muted-foreground gap-1">
+                                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('events.metricLive', 'Currently Live')}
                                 </span>
-                                <Radio className="h-4 w-4 text-foreground animate-pulse" />
+                                <Radio className="h-4 w-4 text-foreground animate-pulse shrink-0" />
                             </div>
-                            <p className="text-2xl font-bold font-mono text-foreground">
+                            <p className="text-xl sm:text-2xl font-bold font-mono text-foreground">
                                 {liveCount}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
                                 {t('events.metricLiveNote', 'Active operations')}
                             </p>
                         </CardContent>
                     </Card>
 
                     <Card>
-                        <CardContent className="p-4 space-y-1">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-xs font-medium uppercase tracking-wider">
+                        <CardContent className="p-3 sm:p-4 space-y-1">
+                            <div className="flex items-center justify-between text-muted-foreground gap-1">
+                                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('events.metricReady', 'Ready for Launch')}
                                 </span>
-                                <CheckCircle2 className="h-4 w-4" />
+                                <CheckCircle2 className="h-4 w-4 shrink-0" />
                             </div>
-                            <p className="text-2xl font-bold font-mono text-foreground">
+                            <p className="text-xl sm:text-2xl font-bold font-mono text-foreground">
                                 {readyCount}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
                                 {t('events.metricReadyNote', 'Configurations validated')}
                             </p>
                         </CardContent>
                     </Card>
 
                     <Card>
-                        <CardContent className="p-4 space-y-1">
-                            <div className="flex items-center justify-between text-muted-foreground">
-                                <span className="text-xs font-medium uppercase tracking-wider">
+                        <CardContent className="p-3 sm:p-4 space-y-1">
+                            <div className="flex items-center justify-between text-muted-foreground gap-1">
+                                <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('events.metricArchived', 'Archived Events')}
                                 </span>
-                                <Archive className="h-4 w-4" />
+                                <Archive className="h-4 w-4 shrink-0" />
                             </div>
-                            <p className="text-2xl font-bold font-mono text-foreground">
+                            <p className="text-xl sm:text-2xl font-bold font-mono text-foreground">
                                 {archivedCount}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
                                 {t('events.metricArchivedNote', 'Read-only audit state')}
                             </p>
                         </CardContent>
                     </Card>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    <div className="relative flex-1 max-w-md">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+                    <div className="relative flex-1">
                         <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input
                             placeholder={t('events.searchPlaceholder', 'Search event name, client, or slug...')}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="pl-9 h-9 text-sm"
+                            className="pl-9 h-9 text-xs sm:text-sm"
                         />
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <Filter className="h-4 w-4 text-muted-foreground hidden sm:block" />
+                        <Filter className="h-4 w-4 text-muted-foreground hidden sm:block shrink-0" />
                         <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
-                            className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                            className="w-full sm:w-auto h-9 rounded-md border border-input bg-card px-3 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                         >
                             <option value="all">{t('events.filterAllStatus', 'All Lifecycles')}</option>
                             <option value="live">Live Only</option>

@@ -223,11 +223,11 @@ export function SessionEditorModal({ open, session, onClose, onSave }: SessionEd
                     onAttendanceMethodChange={setAttendanceMethod}
                 />
 
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                    <Button variant="outline" onClick={onClose}>
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-border">
+                    <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
                         {t('action.cancel', 'Cancel')}
                     </Button>
-                    <Button variant="default" onClick={handleSave}>
+                    <Button variant="default" onClick={handleSave} className="w-full sm:w-auto">
                         <Save className="mr-2 h-4 w-4" />
                         {t('action.save', 'Save Activity')}
                     </Button>

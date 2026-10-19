@@ -41,7 +41,7 @@ export default function LogisticsIndex() {
                 breadcrumbs={[{ label: 'Operations' }, { label: 'Logistics' }]}
             />
 
-            <div className="flex items-center gap-2 mb-6 border-b border-border pb-3">
+            <div className="flex items-center gap-2 mb-6 border-b border-border pb-3 overflow-x-auto no-scrollbar">
                 {tabs.map((tab) => {
                     const Icon = tab.icon;
                     return (
@@ -49,7 +49,7 @@ export default function LogisticsIndex() {
                             key={tab.id}
                             type="button"
                             onClick={() => setActiveTab(tab.id)}
-                            className={`flex items-center gap-2 px-3 py-2 text-sm rounded-md font-medium transition-colors ${
+                            className={`flex items-center gap-2 min-h-[44px] px-3.5 py-2 text-sm rounded-md font-medium transition-colors shrink-0 whitespace-nowrap ${
                                 activeTab === tab.id
                                     ? 'bg-accent text-accent-foreground font-semibold'
                                     : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground'
@@ -113,7 +113,7 @@ export default function LogisticsIndex() {
             )}
 
             {activeTab === 'rooms' && (
-                <Table>
+                <Table minWidth="min-w-[640px]">
                     <TableHeader>
                         <TableRow>
                             <TableHead>Property / Hotel</TableHead>
@@ -156,7 +156,7 @@ export default function LogisticsIndex() {
             )}
 
             {activeTab === 'baggage' && (
-                <Table>
+                <Table minWidth="min-w-[640px]">
                     <TableHeader>
                         <TableRow>
                             <TableHead>Tag Reference</TableHead>

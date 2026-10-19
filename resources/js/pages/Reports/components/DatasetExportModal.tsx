@@ -127,15 +127,15 @@ export function DatasetExportModal({
                     </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border">
-                    <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-border">
+                    <Button variant="secondary" onClick={onClose} disabled={isSubmitting} className="w-full sm:w-auto">
                         Cancel
                     </Button>
                     <Button
                         variant="default"
                         onClick={handleExport}
                         isLoading={isSubmitting}
-                        className="gap-1.5"
+                        className="w-full sm:w-auto gap-1.5"
                     >
                         <CheckCircle2 className="h-4 w-4" />
                         {t('reports.startExportBtn', 'Queue Asynchronous Export')}

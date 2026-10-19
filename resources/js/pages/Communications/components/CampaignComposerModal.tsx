@@ -171,7 +171,7 @@ export function CampaignComposerModal({
                                     key={v}
                                     type="button"
                                     onClick={() => insertVariable(v)}
-                                    className="font-mono text-xs px-2 py-0.5 rounded-sm bg-secondary text-secondary-foreground hover:bg-accent border border-border transition-colors select-none"
+                                    className="font-mono text-xs px-2.5 py-1.5 sm:py-1 rounded-md bg-secondary text-secondary-foreground hover:bg-accent border border-border transition-colors select-none"
                                 >
                                     {v}
                                 </button>
@@ -187,14 +187,15 @@ export function CampaignComposerModal({
                         />
                     </FormField>
 
-                    <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-                        <Button variant="outline" onClick={onClose}>
+                    <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-border">
+                        <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
                             {t('action.cancel', 'Cancel')}
                         </Button>
                         <Button
                             variant="default"
                             onClick={() => setStep('review')}
                             disabled={!title.trim() || !subject.trim() || !body.trim()}
+                            className="w-full sm:w-auto"
                         >
                             {t('comm.nextReview', 'Proceed to Approval Gate')}
                             <ArrowRight className="ml-2 h-4 w-4" />
