@@ -127,12 +127,12 @@ export function SessionCard({ session, onEdit, onViewEnrollments }: SessionCardP
                 )}
             </CardContent>
 
-            <CardFooter className="pt-2 border-t border-border flex items-center justify-between">
-                <Button variant="ghost" size="sm" onClick={() => onViewEnrollments(session)}>
+            <CardFooter className="pt-2 border-t border-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                <Button variant="ghost" size="sm" onClick={() => onViewEnrollments(session)} className="w-full sm:w-auto min-h-[38px] sm:min-h-0 justify-center">
                     <Users className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
                     {t('agenda.viewEnrollments', 'Enrollments')}
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => onEdit(session)}>
+                <Button variant="outline" size="sm" onClick={() => onEdit(session)} className="w-full sm:w-auto min-h-[38px] sm:min-h-0 justify-center">
                     <Settings className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
                     {t('action.details', 'Edit Session')}
                 </Button>

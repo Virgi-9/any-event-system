@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Sheet } from '@/components/ui/Sheet';
 import { mockParticipants, ParticipantItem } from '@/mock/participants';
+import { ParticipantMobileCard } from './components/ParticipantMobileCard';
 import { useTranslation } from '@/lib/i18n';
 import {
     Search,
@@ -66,16 +67,16 @@ export default function ParticipantsIndex() {
                     />
                 </div>
 
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 sm:pb-0">
                     <Filter className="h-4 w-4 text-muted-foreground shrink-0 hidden sm:inline" />
                     {['all', 'VIP', 'Speaker', 'Competitor', 'Regular', 'Staff'].map((cat) => (
                         <button
                             key={cat}
                             type="button"
                             onClick={() => setSelectedCategory(cat)}
-                            className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
+                            className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:py-1 text-xs rounded-md font-medium transition-colors shrink-0 ${
                                 selectedCategory === cat
-                                    ? 'bg-secondary text-secondary-foreground font-semibold'
+                                    ? 'bg-secondary text-secondary-foreground font-semibold shadow-xs'
                                     : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground'
                             }`}
                         >
@@ -85,91 +86,111 @@ export default function ParticipantsIndex() {
                 </div>
             </div>
 
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Reference</TableHead>
-                        <TableHead>Name & Organization</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Approval</TableHead>
-                        <TableHead>RSVP</TableHead>
-                        <TableHead>Arrival Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {filtered.length === 0 ? (
+            {/* Mobile Card List (< md) */}
+            <div className="block md:hidden space-y-2.5">
+                {filtered.length === 0 ? (
+                    <div className="text-center py-8 text-muted-foreground border border-dashed border-border rounded-lg text-xs">
+                        No participants matching current filter query.
+                    </div>
+                ) : (
+                    filtered.map((item) => (
+                        <ParticipantMobileCard
+                            key={item.id}
+                            item={item}
+                            onSelect={setActiveGuest}
+                        />
+                    ))
+                )}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden md:block">
+                <Table minWidth="min-w-[720px]">
+                    <TableHeader>
                         <TableRow>
-                            <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                                No participants matching current filter query.
-                            </TableCell>
+                            <TableHead>Reference</TableHead>
+                            <TableHead>Name & Organization</TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead>Approval</TableHead>
+                            <TableHead>RSVP</TableHead>
+                            <TableHead>Arrival Status</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
-                    ) : (
-                        filtered.map((item) => (
-                            <TableRow key={item.id}>
-                                <TableCell className="font-mono text-xs font-medium">
-                                    {item.reference}
-                                </TableCell>
-                                <TableCell>
-                                    <div>
-                                        <p className="font-medium text-foreground">{item.name}</p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {item.organization || 'Individual'}
-                                        </p>
-                                    </div>
-                                </TableCell>
-                                <TableCell>
-                                    <Badge variant="secondary">{item.category}</Badge>
-                                </TableCell>
-                                <TableCell>
-                                    <Badge
-                                        variant={
-                                            item.approvalStatus === 'approved'
-                                                ? 'primary'
-                                                : item.approvalStatus === 'pending'
-                                                ? 'secondary'
-                                                : 'destructive'
-                                        }
-                                    >
-                                        {item.approvalStatus}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell>
-                                    <Badge
-                                        variant={
-                                            item.rsvpStatus === 'accepted'
-                                                ? 'neutral'
-                                                : item.rsvpStatus === 'pending'
-                                                ? 'outline'
-                                                : 'destructive'
-                                        }
-                                    >
-                                        {item.rsvpStatus}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell>
-                                    {item.checkedIn ? (
-                                        <Badge variant="neutral" icon={<Check className="h-3 w-3 text-foreground" />}>
-                                            {t('status.checkedIn', 'Checked In')} ({item.checkedInAt})
-                                        </Badge>
-                                    ) : (
-                                        <Badge variant="outline">{t('status.notArrived', 'Not Arrived')}</Badge>
-                                    )}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setActiveGuest(item)}
-                                    >
-                                        {t('action.details', 'Details')}
-                                    </Button>
+                    </TableHeader>
+                    <TableBody>
+                        {filtered.length === 0 ? (
+                            <TableRow>
+                                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                                    No participants matching current filter query.
                                 </TableCell>
                             </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
+                        ) : (
+                            filtered.map((item) => (
+                                <TableRow key={item.id}>
+                                    <TableCell className="font-mono text-xs font-medium">
+                                        {item.reference}
+                                    </TableCell>
+                                    <TableCell>
+                                        <div>
+                                            <p className="font-medium text-foreground">{item.name}</p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {item.organization || 'Individual'}
+                                            </p>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant="secondary">{item.category}</Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge
+                                            variant={
+                                                item.approvalStatus === 'approved'
+                                                    ? 'primary'
+                                                    : item.approvalStatus === 'pending'
+                                                    ? 'secondary'
+                                                    : 'destructive'
+                                            }
+                                        >
+                                            {item.approvalStatus}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge
+                                            variant={
+                                                item.rsvpStatus === 'accepted'
+                                                    ? 'neutral'
+                                                    : item.rsvpStatus === 'pending'
+                                                    ? 'outline'
+                                                    : 'destructive'
+                                            }
+                                        >
+                                            {item.rsvpStatus}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        {item.checkedIn ? (
+                                            <Badge variant="neutral" icon={<Check className="h-3 w-3 text-foreground" />}>
+                                                {t('status.checkedIn', 'Checked In')} ({item.checkedInAt})
+                                            </Badge>
+                                        ) : (
+                                            <Badge variant="outline">{t('status.notArrived', 'Not Arrived')}</Badge>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => setActiveGuest(item)}
+                                        >
+                                            {t('action.details', 'Details')}
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
 
             <Sheet
                 open={Boolean(activeGuest)}

@@ -43,7 +43,22 @@ export default function ImportWizard() {
                 breadcrumbs={[{ label: 'Participants', href: '/participants' }, { label: 'Import Wizard' }]}
             />
 
-            <div className="mb-8 overflow-x-auto pb-2">
+            {/* Mobile Stepper */}
+            <div className="md:hidden mb-6 p-3 rounded-lg border border-border bg-card space-y-2">
+                <div className="flex items-center justify-between text-xs font-medium">
+                    <span className="text-muted-foreground font-mono">Step {step} of {steps.length}</span>
+                    <span className="font-semibold text-foreground">{steps[step - 1]?.title}</span>
+                </div>
+                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                    <div
+                        className="bg-primary h-full transition-all duration-300"
+                        style={{ width: `${(step / steps.length) * 100}%` }}
+                    />
+                </div>
+            </div>
+
+            {/* Desktop Stepper */}
+            <div className="hidden md:block mb-8 overflow-x-auto pb-2">
                 <div className="flex items-center min-w-[500px]">
                     {steps.map((s, idx) => (
                         <React.Fragment key={s.num}>
@@ -96,9 +111,9 @@ export default function ImportWizard() {
                             </div>
                         </div>
                     </CardContent>
-                    <CardFooter className="flex justify-between border-t border-border pt-4">
-                        <Link href="/participants"><Button variant="ghost">{t('action.cancel', 'Cancel')}</Button></Link>
-                        <Button variant="default" onClick={() => setStep(2)}>
+                    <CardFooter className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 border-t border-border pt-4">
+                        <Link href="/participants" className="w-full sm:w-auto"><Button variant="ghost" className="w-full sm:w-auto">{t('action.cancel', 'Cancel')}</Button></Link>
+                        <Button variant="default" onClick={() => setStep(2)} className="w-full sm:w-auto">
                             Next: Map Columns <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                     </CardFooter>
@@ -130,9 +145,9 @@ export default function ImportWizard() {
                             ))}
                         </div>
                     </CardContent>
-                    <CardFooter className="flex justify-between border-t border-border pt-4">
-                        <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="mr-2 h-4 w-4" /> {t('action.back', 'Back')}</Button>
-                        <Button variant="default" onClick={() => setStep(3)}>Next: Validate Rows <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                    <CardFooter className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 border-t border-border pt-4">
+                        <Button variant="outline" onClick={() => setStep(1)} className="w-full sm:w-auto"><ArrowLeft className="mr-2 h-4 w-4" /> {t('action.back', 'Back')}</Button>
+                        <Button variant="default" onClick={() => setStep(3)} className="w-full sm:w-auto">Next: Validate Rows <ArrowRight className="ml-2 h-4 w-4" /></Button>
                     </CardFooter>
                 </Card>
             )}
@@ -144,7 +159,7 @@ export default function ImportWizard() {
                         <CardDescription>Pre-commit check for formatting errors and duplicates.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div className="p-4 rounded-lg border border-border bg-card text-center"><p className="text-2xl font-bold">148</p><p className="text-xs text-muted-foreground mt-1">Valid Rows</p></div>
                             <div className="p-4 rounded-lg border border-border bg-card text-center"><p className="text-2xl font-bold">2</p><p className="text-xs text-muted-foreground mt-1">Warnings</p></div>
                             <div className="p-4 rounded-lg border border-border bg-card text-center"><p className="text-2xl font-bold">0</p><p className="text-xs text-muted-foreground mt-1">Fatal Errors</p></div>
@@ -153,9 +168,9 @@ export default function ImportWizard() {
                             Rows #12 and #45 lack email/phone. Under FR-P02, these records remain fully operable for pass generation.
                         </Alert>
                     </CardContent>
-                    <CardFooter className="flex justify-between border-t border-border pt-4">
-                        <Button variant="outline" onClick={() => setStep(2)}><ArrowLeft className="mr-2 h-4 w-4" /> {t('action.back', 'Back')}</Button>
-                        <Button variant="default" onClick={() => setStep(4)}>Next: Review Changes <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                    <CardFooter className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 border-t border-border pt-4">
+                        <Button variant="outline" onClick={() => setStep(2)} className="w-full sm:w-auto"><ArrowLeft className="mr-2 h-4 w-4" /> {t('action.back', 'Back')}</Button>
+                        <Button variant="default" onClick={() => setStep(4)} className="w-full sm:w-auto">Next: Review Changes <ArrowRight className="ml-2 h-4 w-4" /></Button>
                     </CardFooter>
                 </Card>
             )}
@@ -167,7 +182,7 @@ export default function ImportWizard() {
                         <CardDescription>142 inserts, 6 updates, 0 skips.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <Table>
+                        <Table minWidth="min-w-[560px]">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Row</TableHead>
@@ -198,9 +213,9 @@ export default function ImportWizard() {
                             <span><strong>Safety invariant:</strong> Committing will NOT trigger any automated email or message.</span>
                         </div>
                     </CardContent>
-                    <CardFooter className="flex justify-between border-t border-border pt-4">
-                        <Button variant="outline" onClick={() => setStep(3)}><ArrowLeft className="mr-2 h-4 w-4" /> {t('action.back', 'Back')}</Button>
-                        <Button variant="default" onClick={() => setStep(5)}>Commit Import Batch <Check className="ml-2 h-4 w-4" /></Button>
+                    <CardFooter className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 border-t border-border pt-4">
+                        <Button variant="outline" onClick={() => setStep(3)} className="w-full sm:w-auto"><ArrowLeft className="mr-2 h-4 w-4" /> {t('action.back', 'Back')}</Button>
+                        <Button variant="default" onClick={() => setStep(5)} className="w-full sm:w-auto">Commit Import Batch <Check className="ml-2 h-4 w-4" /></Button>
                     </CardFooter>
                 </Card>
             )}
@@ -222,14 +237,14 @@ export default function ImportWizard() {
                             <div className="flex justify-between"><span className="text-muted-foreground">Messages dispatched:</span><span className="font-medium">0 (Approval required for campaigns)</span></div>
                         </div>
                         <div className="pt-2">
-                            <Button variant="outline" size="sm">
+                            <Button variant="outline" size="sm" className="w-full sm:w-auto">
                                 <Download className="mr-2 h-4 w-4" />
                                 {t('action.downloadAudit', 'Download Audit Log (.csv)')}
                             </Button>
                         </div>
                     </CardContent>
-                    <CardFooter className="flex justify-end border-t border-border pt-4">
-                        <Link href="/participants"><Button variant="default">Return to Participant Directory</Button></Link>
+                    <CardFooter className="flex flex-col sm:flex-row sm:justify-end gap-2.5 border-t border-border pt-4">
+                        <Link href="/participants" className="w-full sm:w-auto"><Button variant="default" className="w-full sm:w-auto">Return to Participant Directory</Button></Link>
                     </CardFooter>
                 </Card>
             )}

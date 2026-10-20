@@ -22,15 +22,15 @@ export default function PublicLanding() {
 
             <header className="sticky top-0 z-40 w-full border-b border-border bg-card/90 backdrop-blur-xs">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                         <div className="h-8 w-8 rounded-md bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm shrink-0">
                             EP
                         </div>
-                        <div className="leading-tight">
-                            <span className="font-semibold text-sm tracking-tight block">
+                        <div className="leading-tight min-w-0">
+                            <span className="font-semibold text-sm tracking-tight block truncate max-w-[130px] xs:max-w-[190px] sm:max-w-none">
                                 Global Tech & Gaming Summit 2026
                             </span>
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-[11px] text-muted-foreground hidden sm:block">
                                 Official Event Guide & Schedule
                             </span>
                         </div>

@@ -38,6 +38,22 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         }
     }, [collapsed]);
 
+    useEffect(() => {
+        if (mobileOpen) {
+            document.body.style.overflow = 'hidden';
+            const handleKeyDown = (e: KeyboardEvent) => {
+                if (e.key === 'Escape') {
+                    setMobileOpen(false);
+                }
+            };
+            window.addEventListener('keydown', handleKeyDown);
+            return () => {
+                document.body.style.overflow = '';
+                window.removeEventListener('keydown', handleKeyDown);
+            };
+        }
+    }, [mobileOpen]);
+
     const navItems = [
         { label: t('nav.overview', 'Overview'), href: '/admin', icon: LayoutDashboard },
         { label: t('nav.events', 'Events Hub'), href: '/events', icon: FolderKanban },
@@ -173,7 +189,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                             <button
                                 type="button"
                                 onClick={() => setMobileOpen(false)}
-                                className="p-1 rounded-md text-muted-foreground hover:bg-accent"
+                                className="min-h-[44px] min-w-[44px] -mr-2 rounded-md flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                                aria-label="Close navigation menu"
                             >
                                 <X className="h-5 w-5" />
                             </button>
@@ -189,11 +206,11 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                                         href={item.href}
                                         onClick={() => setMobileOpen(false)}
                                         className={cn(
-                                            'flex items-center gap-3 px-3 py-2.5 text-sm rounded-md transition-colors',
+                                            'min-h-[44px] flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors',
                                             isActive ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50',
                                         )}
                                     >
-                                        <Icon className="h-4 w-4" />
+                                        <Icon className="h-4 w-4 shrink-0" />
                                         <span>{item.label}</span>
                                     </Link>
                                 );
@@ -203,9 +220,9 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                                     key={link.href}
                                     href={link.href}
                                     onClick={() => setMobileOpen(false)}
-                                    className="flex items-center gap-3 px-3 py-2.5 text-sm rounded-md text-sidebar-foreground/80 hover:bg-sidebar-accent/50"
+                                    className="min-h-[44px] flex items-center gap-3 px-3 py-2 text-sm rounded-md text-sidebar-foreground/80 hover:bg-sidebar-accent/50"
                                 >
-                                    <ExternalLink className="h-4 w-4" />
+                                    <ExternalLink className="h-4 w-4 shrink-0" />
                                     <span>{link.label}</span>
                                 </Link>
                             ))}

@@ -76,73 +76,73 @@ export default function CommunicationsIndex() {
                 }
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6">
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    <CardHeader className="flex flex-row items-center justify-between p-3 sm:p-6 pb-1 sm:pb-2 space-y-0 gap-1">
+                        <CardTitle className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground truncate">
                             {t('comm.metricTotalSent', 'Delivered Dispatches')}
                         </CardTitle>
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                     </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold font-mono text-foreground">{totalDelivered.toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground mt-1">
+                    <CardContent className="p-3 sm:p-6 pt-0">
+                        <div className="text-xl sm:text-2xl font-bold font-mono text-foreground">{totalDelivered.toLocaleString()}</div>
+                        <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1 truncate">
                             {t('comm.metricZeroAutoNote', 'Zero auto-messages policy active')}
                         </p>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    <CardHeader className="flex flex-row items-center justify-between p-3 sm:p-6 pb-1 sm:pb-2 space-y-0 gap-1">
+                        <CardTitle className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground truncate">
                             {t('comm.metricInQueue', 'In Background Queue')}
                         </CardTitle>
-                        <Clock className="h-4 w-4 text-amber-500" />
+                        <Clock className="h-4 w-4 text-amber-500 shrink-0" />
                     </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold font-mono text-foreground">{totalQueued.toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground mt-1">
+                    <CardContent className="p-3 sm:p-6 pt-0">
+                        <div className="text-xl sm:text-2xl font-bold font-mono text-foreground">{totalQueued.toLocaleString()}</div>
+                        <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1 truncate">
                             {t('comm.metricQueueStatus', 'Awaiting worker execution')}
                         </p>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    <CardHeader className="flex flex-row items-center justify-between p-3 sm:p-6 pb-1 sm:pb-2 space-y-0 gap-1">
+                        <CardTitle className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground truncate">
                             {t('comm.metricTemplates', 'Configured Templates')}
                         </CardTitle>
-                        <FileText className="h-4 w-4 text-muted-foreground" />
+                        <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
                     </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold font-mono text-foreground">{templates.length}</div>
-                        <p className="text-xs text-muted-foreground mt-1">
+                    <CardContent className="p-3 sm:p-6 pt-0">
+                        <div className="text-xl sm:text-2xl font-bold font-mono text-foreground">{templates.length}</div>
+                        <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1 truncate">
                             {t('comm.metricTemplatesNote', 'Dynamic variable tokenization')}
                         </p>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    <CardHeader className="flex flex-row items-center justify-between p-3 sm:p-6 pb-1 sm:pb-2 space-y-0 gap-1">
+                        <CardTitle className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-muted-foreground truncate">
                             {t('comm.metricIdempotency', 'Delivery Security')}
                         </CardTitle>
-                        <ShieldCheck className="h-4 w-4 text-primary" />
+                        <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
                     </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold font-mono text-foreground">100%</div>
-                        <p className="text-xs text-muted-foreground mt-1">
+                    <CardContent className="p-3 sm:p-6 pt-0">
+                        <div className="text-xl sm:text-2xl font-bold font-mono text-foreground">100%</div>
+                        <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1 truncate">
                             {t('comm.metricIdempotencyNote', 'Idempotent provider keys enforced')}
                         </p>
                     </CardContent>
                 </Card>
             </div>
 
-            <div className="flex border-b border-border mb-6">
+            <div className="flex border-b border-border mb-6 overflow-x-auto no-scrollbar">
                 <button
                     type="button"
                     onClick={() => setActiveTab('campaigns')}
-                    className={`flex items-center gap-2 pb-3 px-4 text-sm font-medium border-b-2 transition-colors select-none ${
+                    className={`flex items-center gap-2 pb-3 px-4 text-sm font-medium border-b-2 transition-colors select-none shrink-0 whitespace-nowrap min-h-[44px] ${
                         activeTab === 'campaigns'
                             ? 'border-primary text-foreground font-semibold'
                             : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -154,7 +154,7 @@ export default function CommunicationsIndex() {
                 <button
                     type="button"
                     onClick={() => setActiveTab('templates')}
-                    className={`flex items-center gap-2 pb-3 px-4 text-sm font-medium border-b-2 transition-colors select-none ${
+                    className={`flex items-center gap-2 pb-3 px-4 text-sm font-medium border-b-2 transition-colors select-none shrink-0 whitespace-nowrap min-h-[44px] ${
                         activeTab === 'templates'
                             ? 'border-primary text-foreground font-semibold'
                             : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -183,7 +183,7 @@ export default function CommunicationsIndex() {
                     </div>
 
                     <Card>
-                        <Table>
+                        <Table minWidth="min-w-[640px]">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>{t('comm.colRef', 'Reference')}</TableHead>

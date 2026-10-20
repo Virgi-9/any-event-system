@@ -125,13 +125,13 @@ export default function Register() {
                         </div>
 
                         {/* Navigation Tabs */}
-                        <div className="grid grid-cols-2 p-1 rounded-lg bg-secondary border border-border">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 rounded-lg bg-secondary border border-border">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('register')}
-                                className={`py-2 px-3 text-xs sm:text-sm font-medium rounded-md transition-all flex items-center justify-center gap-2 ${
+                                className={`min-h-[44px] py-2 px-3 text-xs sm:text-sm font-medium rounded-md transition-all flex items-center justify-center gap-2 ${
                                     activeTab === 'register'
-                                        ? 'bg-card text-foreground font-semibold shadow-sm'
+                                        ? 'bg-card text-foreground font-semibold shadow-xs'
                                         : 'text-muted-foreground hover:text-foreground'
                                 }`}
                             >
@@ -142,9 +142,9 @@ export default function Register() {
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('rsvp')}
-                                className={`py-2 px-3 text-xs sm:text-sm font-medium rounded-md transition-all flex items-center justify-center gap-2 ${
+                                className={`min-h-[44px] py-2 px-3 text-xs sm:text-sm font-medium rounded-md transition-all flex items-center justify-center gap-2 ${
                                     activeTab === 'rsvp'
-                                        ? 'bg-card text-foreground font-semibold shadow-sm'
+                                        ? 'bg-card text-foreground font-semibold shadow-xs'
                                         : 'text-muted-foreground hover:text-foreground'
                                 }`}
                             >

@@ -108,41 +108,41 @@ export function ExportJobCard({ job, onDownload }: ExportJobCardProps) {
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 text-xs">
-                    <div>
+                    <div className="flex flex-col gap-0.5">
                         <span className="text-muted-foreground flex items-center gap-1">
                             <User className="h-3 w-3" />
                             {t('reports.colRequestedBy', 'Requested By')}
                         </span>
-                        <p className="font-medium text-foreground mt-0.5 truncate">{job.requestedBy}</p>
+                        <p className="font-medium text-foreground truncate">{job.requestedBy}</p>
                     </div>
 
-                    <div>
+                    <div className="flex flex-col gap-0.5">
                         <span className="text-muted-foreground flex items-center gap-1">
                             <Calendar className="h-3 w-3" />
                             {t('reports.colRows', 'Rows / Size')}
                         </span>
-                        <p className="font-medium text-foreground mt-0.5">
+                        <p className="font-medium text-foreground">
                             {job.rowCount > 0 ? `${job.rowCount.toLocaleString()} rows` : '-'}
                             {job.fileSizeBytes > 0 && ` (${formatBytes(job.fileSizeBytes)})`}
                         </p>
                     </div>
 
-                    <div>
+                    <div className="flex flex-col gap-0.5">
                         <span className="text-muted-foreground flex items-center gap-1">
                             <Clock className="h-3 w-3" />
                             {t('reports.colExpires', 'Retention Expiry')}
                         </span>
-                        <p className="font-medium text-foreground mt-0.5 font-mono">
+                        <p className="font-medium text-foreground font-mono">
                             {job.expiresAt.split('T')[0]}
                         </p>
                     </div>
 
-                    <div>
+                    <div className="flex flex-col gap-0.5">
                         <span className="text-muted-foreground flex items-center gap-1">
                             <ShieldCheck className="h-3 w-3" />
                             Security Protection
                         </span>
-                        <p className="font-medium text-foreground mt-0.5 flex items-center gap-1">
+                        <p className="font-medium text-foreground flex items-center gap-1">
                             <span className="h-1.5 w-1.5 rounded-full bg-primary inline-block" />
                             Sanitized (FR-M05)
                         </p>

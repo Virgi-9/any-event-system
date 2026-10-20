@@ -17,17 +17,18 @@ export function ParticipantLayout({
         <div className="min-h-screen bg-background text-foreground flex flex-col">
             <header className="border-b border-border bg-card/80 backdrop-blur-xs sticky top-0 z-30">
                 <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                         <Link
                             href="/"
-                            className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground text-xs flex items-center gap-1"
+                            className="min-h-[44px] min-w-[44px] -ml-2 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground text-xs flex items-center justify-center gap-1 shrink-0"
+                            aria-label="Back to Portal Home"
                         >
                             <ArrowLeft className="h-4 w-4" />
                             <span className="hidden sm:inline">Portal Home</span>
                         </Link>
-                        <div className="flex items-center gap-1.5">
-                            <Sparkles className="h-4 w-4 text-primary-foreground bg-primary rounded-xs p-0.5" />
-                            <span className="font-semibold text-sm truncate">{eventName}</span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <Sparkles className="h-4 w-4 text-primary-foreground bg-primary rounded-xs p-0.5 shrink-0" />
+                            <span className="font-semibold text-sm truncate max-w-[140px] sm:max-w-none">{eventName}</span>
                         </div>
                     </div>
 

@@ -235,11 +235,11 @@ export function EventEditorModal({
                     </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border">
-                    <Button variant="secondary" onClick={onClose}>
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-border">
+                    <Button variant="secondary" onClick={onClose} className="w-full sm:w-auto">
                         Cancel
                     </Button>
-                    <Button variant="default" onClick={handleSave} className="gap-1.5">
+                    <Button variant="default" onClick={handleSave} className="w-full sm:w-auto gap-1.5">
                         <CheckCircle2 className="h-4 w-4" />
                         {t('events.saveBtn', 'Save Event Configuration')}
                     </Button>

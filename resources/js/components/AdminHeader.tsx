@@ -65,10 +65,10 @@ export function AdminHeader({
                 <button
                     type="button"
                     onClick={onOpenMobile}
-                    className="md:hidden inline-flex items-center justify-center p-1.5 -ml-1 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="md:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] -ml-2 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={t('nav.openMobileMenu', 'Open navigation menu')}
                 >
-                    <PanelLeftClose className="h-4 w-4" />
+                    <PanelLeftClose className="h-5 w-5" />
                 </button>
 
                 <button
@@ -95,32 +95,42 @@ export function AdminHeader({
 
                 <nav
                     aria-label="Breadcrumbs"
-                    className="flex items-center gap-1.5 text-sm select-none min-w-0"
+                    className="flex items-center gap-1 sm:gap-1.5 text-xs sm:text-sm select-none min-w-0"
                 >
                     {breadcrumbs.map((crumb, idx) => {
                         const isLast = idx === breadcrumbs.length - 1;
+                        const isRoot = idx === 0;
+                        const hideOnMobile = !isLast && isRoot && breadcrumbs.length > 1;
+
                         return (
                             <React.Fragment key={`${crumb.label}-${idx}`}>
                                 {idx > 0 && (
                                     <ChevronRight
-                                        className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0"
+                                        className={cn(
+                                            'h-3.5 w-3.5 text-muted-foreground/60 shrink-0',
+                                            idx === 1 && 'hidden sm:inline-block',
+                                        )}
                                         aria-hidden="true"
                                     />
                                 )}
                                 {crumb.href && !isLast ? (
                                     <Link
                                         href={crumb.href}
-                                        className="text-muted-foreground hover:text-foreground font-medium transition-colors truncate max-w-[140px] sm:max-w-none"
+                                        className={cn(
+                                            'text-muted-foreground hover:text-foreground font-medium transition-colors truncate max-w-[90px] sm:max-w-[140px] md:max-w-none',
+                                            hideOnMobile && 'hidden sm:inline-block',
+                                        )}
                                     >
                                         {crumb.label}
                                     </Link>
                                 ) : (
                                     <span
                                         className={cn(
-                                            'truncate max-w-[180px] sm:max-w-none',
+                                            'truncate max-w-[130px] sm:max-w-none',
                                             isLast
                                                 ? 'text-foreground font-semibold'
                                                 : 'text-muted-foreground font-medium',
+                                            hideOnMobile && 'hidden sm:inline-block',
                                         )}
                                         aria-current={isLast ? 'page' : undefined}
                                     >
