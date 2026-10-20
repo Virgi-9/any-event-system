@@ -148,8 +148,8 @@ export function EventCard({ event, onEdit, onDuplicate }: EventCardProps) {
                 </div>
             </CardHeader>
 
-            <CardContent className="p-4 sm:p-5 pt-0 border-t border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mt-2">
-                <div className="flex items-center gap-1.5 w-full sm:w-auto">
+            <CardContent className="p-4 sm:p-5 pt-3 border-t border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="flex items-center gap-1.5">
                     <Button
                         size="sm"
                         variant="secondary"

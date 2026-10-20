@@ -51,7 +51,7 @@ export function DatasetsGrid({ datasets, onExport }: DatasetsGridProps) {
                         </div>
                     </CardHeader>
 
-                    <CardContent className="p-5 pt-0 border-t border-border/60 flex items-center justify-between">
+                    <CardContent className="p-5 pt-3 border-t border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <span className="font-medium">Formats:</span>
                             {ds.supportedFormats.map((fmt) => (

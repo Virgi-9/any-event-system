@@ -114,8 +114,8 @@ export default function EventsIndex() {
                 />
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                    <Card>
-                        <CardContent className="p-3 sm:p-4 space-y-1">
+                    <Card className="flex flex-col">
+                        <CardContent className="p-3 sm:p-4 flex flex-col justify-center gap-1 flex-1">
                             <div className="flex items-center justify-between text-muted-foreground gap-1">
                                 <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('events.metricTotal', 'Total Events')}
@@ -131,8 +131,8 @@ export default function EventsIndex() {
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardContent className="p-3 sm:p-4 space-y-1">
+                    <Card className="flex flex-col">
+                        <CardContent className="p-3 sm:p-4 flex flex-col justify-center gap-1 flex-1">
                             <div className="flex items-center justify-between text-muted-foreground gap-1">
                                 <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('events.metricLive', 'Currently Live')}
@@ -148,8 +148,8 @@ export default function EventsIndex() {
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardContent className="p-3 sm:p-4 space-y-1">
+                    <Card className="flex flex-col">
+                        <CardContent className="p-3 sm:p-4 flex flex-col justify-center gap-1 flex-1">
                             <div className="flex items-center justify-between text-muted-foreground gap-1">
                                 <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('events.metricReady', 'Ready for Launch')}
@@ -165,8 +165,8 @@ export default function EventsIndex() {
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardContent className="p-3 sm:p-4 space-y-1">
+                    <Card className="flex flex-col">
+                        <CardContent className="p-3 sm:p-4 flex flex-col justify-center gap-1 flex-1">
                             <div className="flex items-center justify-between text-muted-foreground gap-1">
                                 <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('events.metricArchived', 'Archived Events')}
