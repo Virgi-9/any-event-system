@@ -146,7 +146,7 @@ export default function ReportsIndex() {
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
                     <Card className="flex flex-col">
-                        <CardContent className="p-3 sm:p-4 flex flex-col justify-center gap-1 flex-1">
+                        <CardContent className="p-3.5 sm:p-4 flex flex-col justify-center gap-1.5 flex-1">
                             <div className="flex items-center justify-between text-muted-foreground gap-1">
                                 <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('reports.metricAvailable', 'Available Datasets')}
@@ -163,7 +163,7 @@ export default function ReportsIndex() {
                     </Card>
 
                     <Card className="flex flex-col">
-                        <CardContent className="p-3 sm:p-4 flex flex-col justify-center gap-1 flex-1">
+                        <CardContent className="p-3.5 sm:p-4 flex flex-col justify-center gap-1.5 flex-1">
                             <div className="flex items-center justify-between text-muted-foreground gap-1">
                                 <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('reports.metricCompleted', 'Ready for Download')}
@@ -180,7 +180,7 @@ export default function ReportsIndex() {
                     </Card>
 
                     <Card className="flex flex-col">
-                        <CardContent className="p-3 sm:p-4 flex flex-col justify-center gap-1 flex-1">
+                        <CardContent className="p-3.5 sm:p-4 flex flex-col justify-center gap-1.5 flex-1">
                             <div className="flex items-center justify-between text-muted-foreground gap-1">
                                 <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('reports.metricQueued', 'Active Jobs')}
@@ -197,14 +197,14 @@ export default function ReportsIndex() {
                     </Card>
 
                     <Card className="flex flex-col">
-                        <CardContent className="p-3 sm:p-4 flex flex-col justify-center gap-1 flex-1">
+                        <CardContent className="p-3.5 sm:p-4 flex flex-col justify-center gap-1.5 flex-1">
                             <div className="flex items-center justify-between text-muted-foreground gap-1">
                                 <span className="text-[11px] sm:text-xs font-medium uppercase tracking-wider truncate">
                                     {t('reports.metricProtection', 'Export Security')}
                                 </span>
                                 <HardDrive className="h-4 w-4 shrink-0" />
                             </div>
-                            <p className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5 pt-1 sm:pt-1.5">
+                            <p className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
                                 <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
                                 Formula-Safe
                             </p>

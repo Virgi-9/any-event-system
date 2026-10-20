@@ -59,7 +59,16 @@ export function CardContent({
     className,
     ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-    return <div className={cn('p-5 md:p-6 pt-0', className)} {...props} />;
+    const hasCustomPadding = className && /(^|\s)(p-\S+|py-\S+|pt-\S+)/.test(className);
+    return (
+        <div
+            className={cn(
+                hasCustomPadding ? '' : 'p-5 md:p-6 pt-0',
+                className,
+            )}
+            {...props}
+        />
+    );
 }
 
 export function CardFooter({
