@@ -1,7 +1,9 @@
-import React from 'react';
-import { Head } from '@inertiajs/react';
+import React, { useState } from 'react';
+import { Head, router } from '@inertiajs/react';
 import { ParticipantLayout } from '@/layouts/ParticipantLayout';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -9,30 +11,106 @@ import {
     Calendar,
     MapPin,
     QrCode,
-    Hotel,
-    Bus,
+    Search,
+    ShieldAlert,
+    Building2,
 } from 'lucide-react';
 
-export default function PortalIndex() {
+interface PortalIndexProps {
+    guest?: {
+        name?: string;
+        email?: string;
+        organization?: string;
+        category?: string;
+        event?: string;
+        client?: string;
+        passCode?: string;
+        reference?: string;
+        isRevoked?: boolean;
+    } | null;
+    queriedToken?: string;
+}
+
+export default function PortalIndex({ guest, queriedToken }: PortalIndexProps) {
     const { t } = useTranslation();
+    const [tokenInput, setTokenInput] = useState('');
+
+    const handleLookup = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!tokenInput.trim()) return;
+        router.get('/portal', { token: tokenInput.trim() }, { preserveState: false });
+    };
+
+    if (!guest) {
+        return (
+            <ParticipantLayout
+                eventName="Portal Akses Peserta"
+                guestName="Guest Portal"
+            >
+                <Head title="Akses E-Pass Peserta" />
+
+                <Card className="max-w-md mx-auto p-6 text-center border shadow-md space-y-4">
+                    <div className="p-3 bg-primary/10 rounded-full w-14 h-14 mx-auto flex items-center justify-center text-primary">
+                        <QrCode className="h-8 w-8" />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-bold text-foreground">Portal Akses Peserta & E-Pass</h2>
+                        <p className="text-xs text-muted-foreground mt-1">
+                            Buka tiket pass digital dan jadwal resmi acara perusahaan Anda.
+                        </p>
+                    </div>
+
+                    {queriedToken && (
+                        <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg text-xs text-destructive">
+                            Tiket atau token "<strong>{queriedToken}</strong>" tidak ditemukan. Pastikan kode pass benar.
+                        </div>
+                    )}
+
+                    <form onSubmit={handleLookup} className="space-y-3 pt-2 text-left">
+                        <div className="space-y-1">
+                            <label className="text-xs font-semibold text-foreground">
+                                Masukkan Kode Pass / Referensi Tiket:
+                            </label>
+                            <Input
+                                placeholder="Contoh: PASS-ABC12345 atau EP-..."
+                                value={tokenInput}
+                                onChange={(e) => setTokenInput(e.target.value)}
+                            />
+                        </div>
+                        <Button type="submit" className="w-full justify-center">
+                            <Search className="mr-2 h-4 w-4" />
+                            Buka E-Pass Saya
+                        </Button>
+                    </form>
+
+                    <p className="text-[11px] text-muted-foreground pt-2 border-t border-border">
+                        Kode pass didapatkan setelah nama Anda didaftarkan atau diimpor oleh panitia event.
+                    </p>
+                </Card>
+            </ParticipantLayout>
+        );
+    }
+
+    const eventTitle = guest.event || 'Event Operasional';
+    const clientTitle = guest.client || 'Perusahaan Penyelenggara';
 
     return (
         <ParticipantLayout
-            eventName="Global Tech Summit 2026"
-            guestName="Budi Santoso"
+            eventName={`${eventTitle} · ${clientTitle}`}
+            guestName={guest.name || 'Peserta'}
         >
-            <Head title={t('portal.title', 'Guest Event Pass & Itinerary')} />
+            <Head title={`E-Pass — ${guest.name}`} />
 
-            <Card className="overflow-hidden border border-border shadow-md">
+            <Card className="overflow-hidden border border-border shadow-md max-w-lg mx-auto">
                 <div className="bg-primary p-6 text-primary-foreground flex flex-col items-center text-center">
-                    <p className="text-xs font-semibold uppercase tracking-widest opacity-90 mb-1">
-                        {t('portal.badgeType', 'Official Event Pass')}
+                    <p className="text-[11px] font-semibold uppercase tracking-widest opacity-90 mb-1">
+                        {clientTitle} · {eventTitle}
                     </p>
-                    <h2 className="text-2xl font-bold font-sans">Budi Santoso</h2>
-                    <p className="text-sm opacity-90">Nusantara Cloud Tech</p>
+                    <h2 className="text-2xl font-bold font-sans">{guest.name}</h2>
+                    <p className="text-sm opacity-90 mt-0.5">{guest.organization || 'Independent Delegate'}</p>
                     <div className="mt-3">
                         <span className="px-3 py-1 rounded-sm text-xs font-semibold bg-primary-foreground/15 border border-primary-foreground/30 text-primary-foreground">
-                            VIP · Keynote Speaker
+                            {guest.category || 'Peserta'}
                         </span>
                     </div>
                 </div>
@@ -41,15 +119,15 @@ export default function PortalIndex() {
                     <div className="bg-white p-4 rounded-xl border border-border/80 shadow-xs inline-flex flex-col items-center">
                         <div className="w-48 h-48 bg-white flex flex-col items-center justify-center border border-dashed border-gray-300 rounded-lg p-2">
                             <QrCode className="w-36 h-36 text-black" />
-                            <p className="font-mono text-[10px] text-gray-800 tracking-wider mt-1">
-                                EP-PASS-9921-X4
+                            <p className="font-mono text-xs font-bold text-gray-900 tracking-wider mt-1">
+                                {guest.passCode}
                             </p>
                         </div>
                     </div>
 
                     <div className="space-y-1">
                         <p className="text-xs text-muted-foreground">
-                            Reference: <span className="font-mono text-foreground font-medium">EP-GUEST-1001</span>
+                            Registration Ref: <span className="font-mono text-foreground font-semibold">{guest.reference || '—'}</span>
                         </p>
                         <p className="text-[11px] text-muted-foreground max-w-sm">
                             {t('portal.securityNotice', 'Confidential Event Pass. QR code contains only a secure pass identifier. Never share in public groups.')}
@@ -57,74 +135,23 @@ export default function PortalIndex() {
                     </div>
 
                     <div className="w-full pt-4 border-t border-border flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Attendance Status:</span>
-                        <Badge variant="neutral" icon={<CheckCircle2 className="h-3.5 w-3.5" />}>
-                            {t('status.checkedIn', 'Checked In')} (08:45 WIB)
-                        </Badge>
+                        <span className="text-muted-foreground">Status Tiket:</span>
+                        {guest.isRevoked ? (
+                            <Badge variant="outline">Revoked / Non-Aktif</Badge>
+                        ) : (
+                            <Badge variant="primary" icon={<CheckCircle2 className="h-3 w-3" />}>
+                                Terdaftar & Siap Masuk
+                            </Badge>
+                        )}
                     </div>
                 </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base flex items-center gap-2">
-                        <Calendar className="h-4 w-4" />
-                        {t('portal.itinerary', 'My Sessions & Itinerary')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="p-3.5 rounded-lg border border-border bg-card space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="font-mono text-muted-foreground">09:00 - 10:30 WIB</span>
-                            <Badge variant="primary">Speaker</Badge>
-                        </div>
-                        <h4 className="font-semibold text-sm">Opening Keynote: Cloud Resiliency in 2026</h4>
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <MapPin className="h-3.5 w-3.5 shrink-0" />
-                            <span>Plenary Hall (Room A)</span>
-                        </div>
-                    </div>
-
-                    <div className="p-3.5 rounded-lg border border-border bg-card space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                            <span className="font-mono text-muted-foreground">14:00 - 16:00 WIB</span>
-                            <Badge variant="neutral">Enrolled</Badge>
-                        </div>
-                        <h4 className="font-semibold text-sm">Executive Panel: AI Infrastructure Economics</h4>
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <MapPin className="h-3.5 w-3.5 shrink-0" />
-                            <span>Conference Suite 2</span>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">
-                        {t('portal.logistics', 'Travel & Logistics Details')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 text-xs">
-                    <div className="flex items-start gap-3 p-3 rounded-md border border-border bg-muted/20">
-                        <Hotel className="h-4 w-4 text-foreground mt-0.5 shrink-0" />
-                        <div className="space-y-0.5">
-                            <p className="font-semibold text-sm">Grand Hyatt Hotel</p>
-                            <p className="text-muted-foreground">Room: Suite 401 (Executive Single)</p>
-                            <p className="text-muted-foreground">Check-in: 14 Oct 2026 · Check-out: 16 Oct 2026</p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-start gap-3 p-3 rounded-md border border-border bg-muted/20">
-                        <Bus className="h-4 w-4 text-foreground mt-0.5 shrink-0" />
-                        <div className="space-y-0.5">
-                            <p className="font-semibold text-sm">Dedicated VIP Shuttle</p>
-                            <p className="text-muted-foreground">Run: Airport T3 ➔ Grand Hyatt Hotel</p>
-                            <p className="text-muted-foreground">Departure: 10:30 UTC+7</p>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
+            <div className="max-w-lg mx-auto mt-4 text-center">
+                <Button variant="ghost" size="sm" onClick={() => router.get('/portal')}>
+                    Cari Tiket Lain
+                </Button>
+            </div>
         </ParticipantLayout>
     );
 }

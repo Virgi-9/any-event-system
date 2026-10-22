@@ -48,22 +48,22 @@ export const mockAvailableSpeakers: ActivitySpeaker[] = [
     {
         id: 'spk_01',
         name: 'Budi Santoso',
-        organization: 'Nusantara Cloud Tech',
+        organization: 'Ketua Panitia Pelaksana AASC 2026',
     },
     {
         id: 'spk_02',
-        name: 'Dr. Sarah Jenkins',
-        organization: 'Pacific Systems Lab',
+        name: 'Wasit Resmi Perbasi',
+        organization: 'Komisi Wasit & Perangkat Pertandingan',
     },
     {
         id: 'spk_03',
-        name: 'Fahri Ramadhan',
-        organization: 'Cyber Nusantara ID',
+        name: 'Coach Alex Pratama',
+        organization: 'Pelatih Kepala & Evaluator Taktik',
     },
     {
         id: 'spk_04',
-        name: 'Elena Rostova',
-        organization: 'Global Esports Alliance',
+        name: 'dr. Dian Permata',
+        organization: 'Koordinator Medis Lapangan',
     },
 ];
 

@@ -7,12 +7,29 @@ import { useTranslation } from '@/lib/i18n';
 import { Check, ChevronRight } from 'lucide-react';
 
 interface ParticipantMobileCardProps {
-    item: ParticipantItem;
-    onSelect: (item: ParticipantItem) => void;
+    item?: ParticipantItem;
+    participant?: ParticipantItem;
+    onSelect?: (item: ParticipantItem) => void;
+    onViewPass?: (item: ParticipantItem) => void;
 }
 
-export function ParticipantMobileCard({ item, onSelect }: ParticipantMobileCardProps) {
+export function ParticipantMobileCard({
+    item: propItem,
+    participant: propParticipant,
+    onSelect,
+    onViewPass,
+}: ParticipantMobileCardProps) {
     const { t } = useTranslation();
+    const item = propItem || propParticipant;
+
+    if (!item) {
+        return null;
+    }
+
+    const handleClick = () => {
+        if (onSelect) onSelect(item);
+        else if (onViewPass) onViewPass(item);
+    };
 
     return (
         <Card className="border border-border shadow-xs hover:border-border/80 transition-colors">
@@ -78,7 +95,7 @@ export function ParticipantMobileCard({ item, onSelect }: ParticipantMobileCardP
                 <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => onSelect(item)}
+                    onClick={handleClick}
                     className="w-full min-h-[38px] justify-between text-xs font-medium mt-1"
                 >
                     <span>{t('action.details', 'View Participant Details')}</span>

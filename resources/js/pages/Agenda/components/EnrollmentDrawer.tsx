@@ -22,18 +22,17 @@ interface EnrolledGuest {
     status: 'assigned' | 'confirmed' | 'waitlisted';
 }
 
-const initialEnrolledGuests: EnrolledGuest[] = [
-    { id: 'eg_01', name: 'Budi Santoso', category: 'Speaker', organization: 'Nusantara Cloud Tech', status: 'confirmed' },
-    { id: 'eg_02', name: 'Siti Rahmawati', category: 'VIP', organization: 'Fintech Maju Bersama', status: 'confirmed' },
-    { id: 'eg_03', name: 'Agus Pratama', category: 'Regular', organization: 'PT Telko Digital', status: 'assigned' },
-    { id: 'eg_04', name: 'Dewi Lestari', category: 'Regular', organization: 'Inovasi Data Corp', status: 'assigned' },
-    { id: 'eg_05', name: 'Hendra Gunawan', category: 'Regular', organization: 'Global Software Lab', status: 'waitlisted' },
-];
-
 export function EnrollmentDrawer({ session, open, onClose }: EnrollmentDrawerProps) {
     const { t } = useTranslation();
-    const [guests, setGuests] = useState<EnrolledGuest[]>(initialEnrolledGuests);
+    const [guests, setGuests] = useState<EnrolledGuest[]>([]);
     const [newGuestName, setNewGuestName] = useState('');
+
+    React.useEffect(() => {
+        if (session) {
+            const list = ((session as any)?.enrolledGuests as EnrolledGuest[]) || [];
+            setGuests(list);
+        }
+    }, [session]);
 
     if (!session) return null;
 

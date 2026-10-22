@@ -1,0 +1,28 @@
+services:
+  mysql:
+    image: 'mysql:8.0'
+    container_name: any_event_mysql
+    restart: unless-stopped
+    ports:
+      - '${DB_PORT:-3307}:3306'
+    environment:
+      MYSQL_ROOT_PASSWORD: '${DB_PASSWORD:-dev}'
+      MYSQL_DATABASE: '${DB_DATABASE:-any_event_system}'
+      MYSQL_USER: '${DB_USERNAME:-dev}'
+      MYSQL_PASSWORD: '${DB_PASSWORD:-dev}'
+    volumes:
+      - any_event_mysql_data:/var/lib/mysql
+    networks:
+      - any_event_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD:-dev}"]
+      retries: 5
+      timeout: 5s
+
+networks:
+  any_event_net:
+    driver: bridge
+
+volumes:
+  any_event_mysql_data:
+    driver: local

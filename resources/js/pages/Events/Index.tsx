@@ -1,12 +1,11 @@
-import React, { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import React, { useState, useEffect } from 'react';
+import { Head, router } from '@inertiajs/react';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Badge } from '@/components/ui/Badge';
-import { mockEventsList, EventItem, EventLifecycleStatus } from '@/mock/events';
+import { EventItem } from '@/mock/events';
 import { EventCard } from './components/EventCard';
 import { EventEditorModal } from './components/EventEditorModal';
 import { EventDuplicateModal } from './components/EventDuplicateModal';
@@ -18,13 +17,22 @@ import {
     Radio,
     CheckCircle2,
     Archive,
-    Layers,
     Filter,
+    CalendarPlus,
 } from 'lucide-react';
 
-export default function EventsIndex() {
+interface EventsIndexProps {
+    events?: EventItem[];
+}
+
+export default function EventsIndex({ events: initialEvents = [] }: EventsIndexProps) {
     const { t } = useTranslation();
-    const [events, setEvents] = useState<EventItem[]>(mockEventsList);
+    const [events, setEvents] = useState<EventItem[]>(initialEvents);
+
+    useEffect(() => {
+        setEvents(initialEvents || []);
+    }, [initialEvents]);
+
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('all');
 
@@ -63,31 +71,30 @@ export default function EventsIndex() {
     };
 
     const handleSaveEvent = (saved: EventItem) => {
-        setEvents((prev) => {
-            const exists = prev.some((e) => e.id === saved.id);
-            if (exists) {
-                return prev.map((e) => (e.id === saved.id ? saved : e));
-            }
-            return [saved, ...prev];
+        // Backend sync via Inertia router
+        router.post('/events', {
+            name: saved.name,
+            client_name: saved.client || 'Alamtri Group',
+            slug: saved.slug,
+            description: saved.description,
+            location: saved.venueName,
+            start_date: saved.startsAt || new Date().toISOString(),
+            end_date: saved.endsAt || new Date(Date.now() + 86400000 * 14).toISOString(),
+            modules: saved.modules,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setIsEditorOpen(false),
         });
     };
 
     const handleConfirmDuplicate = (source: EventItem, newName: string, newSlug: string) => {
-        const cloned: EventItem = {
-            id: `evt_01j9b${Math.random().toString(36).substring(2, 8)}`,
+        router.post(`/events/${source.id}/duplicate`, {
             name: newName,
             slug: newSlug,
-            client: source.client,
-            venueName: source.venueName,
-            timezone: source.timezone,
-            status: 'draft',
-            startsAt: new Date().toISOString(),
-            endsAt: new Date().toISOString(),
-            modules: { ...source.modules },
-            participantCount: 0,
-            description: `Template cloned from ${source.name} (FR-E04 verified).`,
-        };
-        setEvents((prev) => [cloned, ...prev]);
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setIsDuplicateOpen(false),
+        });
     };
 
     return (
@@ -211,16 +218,34 @@ export default function EventsIndex() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
-                    {filteredEvents.map((evt) => (
-                        <EventCard
-                            key={evt.id}
-                            event={evt}
-                            onEdit={handleOpenEdit}
-                            onDuplicate={handleOpenDuplicate}
-                        />
-                    ))}
-                </div>
+                {filteredEvents.length === 0 ? (
+                    <Card className="p-12 text-center border-dashed">
+                        <div className="flex flex-col items-center justify-center max-w-md mx-auto space-y-3">
+                            <div className="p-3 rounded-full bg-primary/10 text-primary">
+                                <CalendarPlus className="h-8 w-8" />
+                            </div>
+                            <h3 className="text-lg font-bold text-foreground">Belum Ada Event Terdaftar</h3>
+                            <p className="text-sm text-muted-foreground">
+                                Mulai dengan mendaftarkan perusahaan (misal: <strong>Alamtri</strong>) dan event operasional pertama Anda.
+                            </p>
+                            <Button onClick={handleOpenCreate} className="gap-2 mt-2">
+                                <Plus className="h-4 w-4" />
+                                Buat Event Perusahaan Baru
+                            </Button>
+                        </div>
+                    </Card>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
+                        {filteredEvents.map((evt) => (
+                            <EventCard
+                                key={evt.id}
+                                event={evt}
+                                onEdit={handleOpenEdit}
+                                onDuplicate={handleOpenDuplicate}
+                            />
+                        ))}
+                    </div>
+                )}
             </div>
 
             <EventEditorModal

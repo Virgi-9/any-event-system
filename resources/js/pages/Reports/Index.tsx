@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { mockDatasets, mockExportJobs, DatasetOption, ExportJob, ExportFormat } from '@/mock/reports';
+import { DatasetOption, ExportJob, ExportFormat } from '@/mock/reports';
 import { ExportJobCard } from './components/ExportJobCard';
 import { DatasetExportModal } from './components/DatasetExportModal';
 import { DatasetsGrid } from './components/DatasetsGrid';
@@ -21,9 +21,19 @@ import {
     HardDrive,
 } from 'lucide-react';
 
-export default function ReportsIndex() {
+interface ReportsProps {
+    event?: { id: number; name: string };
+    datasets?: DatasetOption[];
+    initialJobs?: ExportJob[];
+}
+
+export default function ReportsIndex({
+    event,
+    datasets = [],
+    initialJobs = [],
+}: ReportsProps) {
     const { t } = useTranslation();
-    const [jobs, setJobs] = useState<ExportJob[]>(mockExportJobs);
+    const [jobs, setJobs] = useState<ExportJob[]>(initialJobs);
     const [activeTab, setActiveTab] = useState<'datasets' | 'history'>('datasets');
     const [selectedDataset, setSelectedDataset] = useState<DatasetOption | null>(null);
     const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -38,58 +48,33 @@ export default function ReportsIndex() {
     };
 
     const handleConfirmExport = (ds: DatasetOption, format: ExportFormat, scope: string) => {
-        const newJobId = `exp_01j9b${Math.random().toString(36).substring(2, 8)}`;
-        const nowIso = new Date().toISOString();
-        const expiryDate = new Date();
-        expiryDate.setDate(expiryDate.getDate() + 30);
+        const downloadUrl = `/reports/export?dataset=${ds.type}`;
+        window.location.href = downloadUrl;
 
         const newJob: ExportJob = {
-            id: newJobId,
+            id: `exp_${Date.now().toString().slice(-6)}`,
             dataset: ds.type,
             datasetLabel: ds.title,
-            format,
-            status: 'queued',
-            requestedBy: 'Virgi (Event Manager)',
-            requestedAt: nowIso,
-            expiresAt: expiryDate.toISOString(),
+            format: 'csv',
+            status: 'ready',
+            requestedBy: 'Admin Panitia',
+            requestedAt: new Date().toLocaleTimeString('id-ID'),
+            expiresAt: '30 Hari',
             rowCount: ds.recordCountEst,
-            fileSizeBytes: 0,
-            downloadUrl: '',
+            fileSizeBytes: 4096,
+            downloadUrl,
             sanitized: true,
-            filters: {
-                scope: scope === 'all' ? 'Full Event Scope' : scope,
-            },
+            filters: { scope: 'Full Dataset Scope' },
         };
 
         setJobs((prev) => [newJob, ...prev]);
         setActiveTab('history');
-        setNotification(t('reports.jobQueuedAlert', 'Export job queued in background worker.'));
+        setNotification('Mengunduh berkas CSV terverifikasi & tersanitasi dari database...');
         setTimeout(() => setNotification(null), 5000);
-
-        setTimeout(() => {
-            setJobs((prev) =>
-                prev.map((j) => (j.id === newJobId ? { ...j, status: 'processing' } : j)),
-            );
-        }, 2000);
-
-        setTimeout(() => {
-            setJobs((prev) =>
-                prev.map((j) =>
-                    j.id === newJobId
-                        ? {
-                              ...j,
-                              status: 'ready',
-                              fileSizeBytes: 124500,
-                              downloadUrl: `/storage/exports/${ds.type}-export.${format}`,
-                          }
-                        : j,
-                ),
-            );
-        }, 5000);
     };
 
     const handleDownload = (job: ExportJob) => {
-        alert(`Downloading ${job.datasetLabel} (.${job.format}) [Job: ${job.id}]`);
+        window.location.href = job.downloadUrl || `/reports/export?dataset=${job.dataset}`;
     };
 
     return (
@@ -106,7 +91,7 @@ export default function ReportsIndex() {
                     action={
                         <Button
                             variant="default"
-                            onClick={() => handleOpenExport(mockDatasets[0])}
+                            onClick={() => datasets[0] && handleOpenExport(datasets[0])}
                             className="gap-2"
                         >
                             <DownloadCloud className="h-4 w-4" />
@@ -154,7 +139,7 @@ export default function ReportsIndex() {
                                 <Database className="h-4 w-4 shrink-0" />
                             </div>
                             <p className="text-xl sm:text-2xl font-bold font-mono text-foreground">
-                                {mockDatasets.length}
+                                {datasets.length}
                             </p>
                             <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
                                 {t('reports.metricAvailableNote', 'Core & operational tables')}
@@ -248,7 +233,7 @@ export default function ReportsIndex() {
                 </div>
 
                 {activeTab === 'datasets' ? (
-                    <DatasetsGrid datasets={mockDatasets} onExport={handleOpenExport} />
+                    <DatasetsGrid datasets={datasets} onExport={handleOpenExport} />
                 ) : (
                     <div className="space-y-3">
                         {jobs.map((job) => (

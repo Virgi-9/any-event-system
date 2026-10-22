@@ -91,11 +91,10 @@ export interface RoundRobinRow {
 }
 
 export const mockRoundRobinStandings: RoundRobinRow[] = [
-    { rank: 1, team: 'Fnatic ONIC', played: 5, won: 4, drawn: 1, lost: 0, points: 13, tiebreakerValue: '+7 Net Games' },
-    { rank: 2, team: 'RRQ Hoshi', played: 5, won: 4, drawn: 0, lost: 1, points: 12, tiebreakerValue: '+5 Net Games' },
-    { rank: 3, team: 'Bigetron Alpha', played: 5, won: 3, drawn: 1, lost: 1, points: 10, tiebreakerValue: '+3 Net Games' },
-    { rank: 4, team: 'Evos Legends', played: 5, won: 2, drawn: 0, lost: 3, points: 6, tiebreakerValue: '-1 Net Games' },
-    { rank: 5, team: 'Geek Fam', played: 5, won: 1, drawn: 0, lost: 4, points: 3, tiebreakerValue: '-6 Net Games' },
+    { rank: 1, team: 'TIM BASKET BLUE', played: 3, won: 3, drawn: 0, lost: 0, points: 9, tiebreakerValue: '+24 Net Points' },
+    { rank: 2, team: 'TIM BASKET TOSCA', played: 3, won: 2, drawn: 0, lost: 1, points: 6, tiebreakerValue: '+8 Net Points' },
+    { rank: 3, team: 'TIM BASKET GREEN', played: 3, won: 1, drawn: 0, lost: 2, points: 3, tiebreakerValue: '-6 Net Points' },
+    { rank: 4, team: 'TIM BASKET ORANGE', played: 3, won: 0, drawn: 0, lost: 3, points: 0, tiebreakerValue: '-26 Net Points' },
 ];
 
 export interface LobbyLeaderboardRow {
@@ -109,8 +108,8 @@ export interface LobbyLeaderboardRow {
 }
 
 export const mockLobbyLeaderboard: LobbyLeaderboardRow[] = [
-    { rank: 1, team: 'Vampire Esports', matchesPlayed: 4, placementPoints: 38, eliminations: 29, eliminationPoints: 29, totalPoints: 67 },
-    { rank: 2, team: 'Alpha 7 Esports', matchesPlayed: 4, placementPoints: 32, eliminations: 26, eliminationPoints: 26, totalPoints: 58 },
-    { rank: 3, team: 'Dplus KIA', matchesPlayed: 4, placementPoints: 26, eliminations: 24, eliminationPoints: 24, totalPoints: 50 },
-    { rank: 4, team: 'Alter Ego Ares', matchesPlayed: 4, placementPoints: 20, eliminations: 22, eliminationPoints: 22, totalPoints: 42 },
+    { rank: 1, team: 'TIM BASKET BLUE', matchesPlayed: 3, placementPoints: 45, eliminations: 32, eliminationPoints: 32, totalPoints: 77 },
+    { rank: 2, team: 'TIM BASKET TOSCA', matchesPlayed: 3, placementPoints: 38, eliminations: 28, eliminationPoints: 28, totalPoints: 66 },
+    { rank: 3, team: 'TIM BASKET GREEN', matchesPlayed: 3, placementPoints: 30, eliminations: 22, eliminationPoints: 22, totalPoints: 52 },
+    { rank: 4, team: 'TIM BASKET ORANGE', matchesPlayed: 3, placementPoints: 22, eliminations: 18, eliminationPoints: 18, totalPoints: 40 },
 ];

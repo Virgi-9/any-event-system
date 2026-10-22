@@ -6,11 +6,12 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
-import { mockActivities, ActivityItem, ActivityLocation, ActivityType } from '@/mock/agenda';
+import { ActivityItem, ActivityLocation, ActivityType } from '@/mock/agenda';
 import { SessionCard } from './components/SessionCard';
 import { SessionEditorModal } from './components/SessionEditorModal';
 import { EnrollmentDrawer } from './components/EnrollmentDrawer';
 import { useTranslation } from '@/lib/i18n';
+import { router } from '@inertiajs/react';
 import {
     Calendar,
     Plus,
@@ -22,9 +23,15 @@ import {
     Clock,
 } from 'lucide-react';
 
-export default function AgendaIndex() {
+interface AgendaProps {
+    event?: { id: number; name: string };
+    initialActivities?: ActivityItem[];
+    availableSpeakers?: any[];
+}
+
+export default function AgendaIndex({ event, initialActivities = [] }: AgendaProps) {
     const { t } = useTranslation();
-    const [activities, setActivities] = useState<ActivityItem[]>(mockActivities);
+    const [activities, setActivities] = useState<ActivityItem[]>(initialActivities);
     const [selectedDay, setSelectedDay] = useState<1 | 2 | 3>(1);
     const [selectedLocation, setSelectedLocation] = useState<string>('all');
     const [selectedType, setSelectedType] = useState<string>('all');
@@ -47,13 +54,30 @@ export default function AgendaIndex() {
     });
 
     const handleSaveSession = (saved: ActivityItem) => {
-        setActivities((prev) => {
-            const exists = prev.some((a) => a.id === saved.id);
-            if (exists) {
-                return prev.map((a) => (a.id === saved.id ? saved : a));
+        router.post(
+            '/agenda',
+            {
+                title: saved.title,
+                description: saved.description,
+                venue: saved.location,
+                speaker: saved.speakers?.[0]?.name ?? null,
+                starts_at: `${saved.date} ${saved.startTime}:00`,
+                ends_at: `${saved.date} ${saved.endTime}:00`,
+                capacity: saved.capacity,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setActivities((prev) => {
+                        const exists = prev.some((a) => a.id === saved.id);
+                        if (exists) {
+                            return prev.map((a) => (a.id === saved.id ? saved : a));
+                        }
+                        return [saved, ...prev];
+                    });
+                },
             }
-            return [saved, ...prev];
-        });
+        );
     };
 
     const totalHybrid = activities.filter((a) => a.isOnline).length;

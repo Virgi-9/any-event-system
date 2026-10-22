@@ -8,8 +8,6 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import {
-    mockCampaigns,
-    mockTemplates,
     CampaignItem,
     MessageTemplate,
 } from '@/mock/communications';
@@ -17,6 +15,7 @@ import { CampaignComposerModal } from './components/CampaignComposerModal';
 import { TemplateEditorModal } from './components/TemplateEditorModal';
 import { TemplatesGrid } from './components/TemplatesGrid';
 import { useTranslation } from '@/lib/i18n';
+import { router } from '@inertiajs/react';
 import {
     Mail,
     Send,
@@ -28,11 +27,22 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 
-export default function CommunicationsIndex() {
+interface CommunicationsProps {
+    event?: { id: number; name: string };
+    initialCampaigns?: CampaignItem[];
+    templates?: MessageTemplate[];
+    audienceOptions?: any[];
+}
+
+export default function CommunicationsIndex({
+    event,
+    initialCampaigns = [],
+    templates = [],
+}: CommunicationsProps) {
     const { t } = useTranslation();
     const [activeTab, setActiveTab] = useState<'campaigns' | 'templates'>('campaigns');
-    const [campaigns, setCampaigns] = useState<CampaignItem[]>(mockCampaigns);
-    const [templates, setTemplates] = useState<MessageTemplate[]>(mockTemplates);
+    const [campaigns, setCampaigns] = useState<CampaignItem[]>(initialCampaigns);
+    const [templateList, setTemplateList] = useState<MessageTemplate[]>(templates);
     const [search, setSearch] = useState('');
     const [isComposerOpen, setIsComposerOpen] = useState(false);
     const [selectedTemplate, setSelectedTemplate] = useState<MessageTemplate | null>(null);
@@ -45,11 +55,25 @@ export default function CommunicationsIndex() {
     );
 
     const handleNewCampaign = (newCamp: CampaignItem) => {
-        setCampaigns((prev) => [newCamp, ...prev]);
+        router.post(
+            '/communications',
+            {
+                title: newCamp.title,
+                subject: newCamp.subject,
+                bodyContent: newCamp.bodyContent,
+                audience: newCamp.audience,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setCampaigns((prev) => [newCamp, ...prev]);
+                },
+            }
+        );
     };
 
     const handleUpdateTemplate = (updated: MessageTemplate) => {
-        setTemplates((prev) => prev.map((tpl) => (tpl.id === updated.id ? updated : tpl)));
+        setTemplateList((prev) => prev.map((tpl) => (tpl.id === updated.id ? updated : tpl)));
     };
 
     const totalDelivered = campaigns
@@ -257,7 +281,7 @@ export default function CommunicationsIndex() {
                 </div>
             ) : (
                 <TemplatesGrid
-                    templates={templates}
+                    templates={templateList}
                     onSelectTemplate={(tpl) => setSelectedTemplate(tpl)}
                 />
             )}

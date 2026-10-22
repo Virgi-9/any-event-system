@@ -41,11 +41,28 @@ interface ScanResultData {
     timestamp?: string;
 }
 
-export default function CheckinScanner() {
+interface CheckinScannerProps {
+    event?: { id: string; name: string; slug: string } | null;
+    checkinPoints?: { id: string; name: string; location?: string }[];
+}
+
+export default function CheckinScanner({
+    event,
+    checkinPoints: propCheckinPoints,
+}: CheckinScannerProps) {
     const { t } = useTranslation();
     const [outcome, setOutcome] = useState<ScanOutcome>('idle');
     const [manualQuery, setManualQuery] = useState('');
     const [isScanning, setIsScanning] = useState(false);
+    const [selectedPointId, setSelectedPointId] = useState<string>(
+        propCheckinPoints && propCheckinPoints.length > 0 ? propCheckinPoints[0].id : ''
+    );
+    const [dynamicGuest, setDynamicGuest] = useState<{
+        name?: string;
+        category?: string;
+        reference?: string;
+        timestamp?: string;
+    } | null>(null);
 
     const outcomesMap: Record<ScanOutcome, ScanResultData> = {
         idle: { outcome: 'idle', titleKey: '', descKey: '', defaultTitle: '', defaultDesc: '' },
@@ -55,10 +72,10 @@ export default function CheckinScanner() {
             descKey: 'scan.acceptedDesc',
             defaultTitle: 'Accepted',
             defaultDesc: 'Check-in recorded idempotently.',
-            guestName: 'Budi Santoso',
-            category: 'VIP - Keynote Speaker',
-            reference: 'EP-GUEST-1001',
-            timestamp: 'Just now (Gate A)',
+            guestName: dynamicGuest?.name,
+            category: dynamicGuest?.category,
+            reference: dynamicGuest?.reference,
+            timestamp: dynamicGuest?.timestamp || 'Just now',
         },
         already_checked_in: {
             outcome: 'already_checked_in',
@@ -66,10 +83,10 @@ export default function CheckinScanner() {
             descKey: 'scan.alreadyDesc',
             defaultTitle: 'Already Checked In',
             defaultDesc: 'First attendance was already recorded.',
-            guestName: 'Budi Santoso',
-            category: 'VIP',
-            reference: 'EP-GUEST-1001',
-            timestamp: '08:45 WIB',
+            guestName: dynamicGuest?.name,
+            category: dynamicGuest?.category,
+            reference: dynamicGuest?.reference,
+            timestamp: dynamicGuest?.timestamp || 'Earlier today',
         },
         cancelled: {
             outcome: 'cancelled',
@@ -77,18 +94,18 @@ export default function CheckinScanner() {
             descKey: 'scan.cancelledDesc',
             defaultTitle: 'Registration Cancelled',
             defaultDesc: 'This guest registration was cancelled. Entry denied.',
-            guestName: 'Jonathan Miller',
-            category: 'Competitor',
-            reference: 'EP-GUEST-1006',
+            guestName: dynamicGuest?.name,
+            category: dynamicGuest?.category,
+            reference: dynamicGuest?.reference,
         },
         wrong_location: {
             outcome: 'wrong_location',
             titleKey: 'scan.wrongLocationTitle',
             descKey: 'scan.wrongLocationDesc',
             defaultTitle: 'Wrong Location / Activity',
-            defaultDesc: 'Pass is valid for Stage B Hall, not Arrival Desk.',
-            guestName: 'Dewi Lestari',
-            category: 'Regular',
+            defaultDesc: 'Pass is valid for another gate or hall.',
+            guestName: dynamicGuest?.name,
+            category: dynamicGuest?.category,
         },
         revoked: {
             outcome: 'revoked',
@@ -122,17 +139,82 @@ export default function CheckinScanner() {
 
     const triggerScan = (type: ScanOutcome) => {
         setIsScanning(true);
+        setDynamicGuest(null);
         setTimeout(() => {
             setIsScanning(false);
             setOutcome(type);
-        }, 500);
+        }, 300);
+    };
+
+    const handleRealScan = async (code: string) => {
+        if (!code.trim()) return;
+        setIsScanning(true);
+        setDynamicGuest(null);
+
+        try {
+            const csrfToken =
+                (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+
+            const response = await fetch('/api/checkin/scan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    pass_code: code.trim(),
+                    checkin_point_id: selectedPointId || (propCheckinPoints && propCheckinPoints.length > 0 ? propCheckinPoints[0].id : null),
+                }),
+            });
+
+            const data = await response.json();
+            setIsScanning(false);
+
+            if (data.status) {
+                setOutcome(data.status as ScanOutcome);
+                if (data.participant) {
+                    setDynamicGuest({
+                        name: data.participant.name,
+                        category: data.participant.category,
+                        reference: data.participant.registrationNumber,
+                        timestamp: 'Just now',
+                    });
+                }
+            } else {
+                setOutcome('invalid_pass');
+            }
+        } catch (err) {
+            setIsScanning(false);
+            setOutcome('unverified');
+        }
     };
 
     const currentResult = outcomesMap[outcome];
+    const currentPointName =
+        propCheckinPoints?.find((p) => p.id === selectedPointId)?.name || 'Gate A - Main Hall Arrival';
 
     return (
-        <StaffLayout title={t('nav.checkinDesk', 'Scanner Terminal')} pointName="Gate A - Main Hall Arrival">
+        <StaffLayout title={t('nav.checkinDesk', 'Scanner Terminal')} pointName={currentPointName}>
             <Head title="Staff Pass Scanner" />
+
+            {/* Checkin Point Selector if available */}
+            {propCheckinPoints && propCheckinPoints.length > 1 && (
+                <div className="mb-3">
+                    <select
+                        value={selectedPointId}
+                        onChange={(e) => setSelectedPointId(e.target.value)}
+                        className="w-full h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    >
+                        {propCheckinPoints.map((cp) => (
+                            <option key={cp.id} value={cp.id}>
+                                {cp.name} {cp.location ? `(${cp.location})` : ''}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
 
             <div className="relative aspect-square w-full rounded-xl border border-border bg-black/90 flex flex-col items-center justify-center overflow-hidden mb-4 shadow-inner">
                 <div className="relative w-48 h-48 border-2 border-dashed border-white/60 rounded-lg flex items-center justify-center">
@@ -214,22 +296,28 @@ export default function CheckinScanner() {
                 <div className="relative">
                     <Search className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
                     <Input
-                        placeholder="Manual lookup (Name or EP-GUEST-...)"
+                        placeholder="Manual lookup (Pass Token or Code, e.g. PASS-...)"
                         className="pl-9"
                         touchSize
                         value={manualQuery}
                         onChange={(e) => setManualQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                                handleRealScan(manualQuery);
+                            }
+                        }}
                     />
                 </div>
                 {manualQuery && (
                     <Button
-                        variant="secondary"
+                        variant="default"
                         size="lg"
                         className="w-full justify-center"
-                        onClick={() => triggerScan('accepted')}
+                        disabled={isScanning}
+                        onClick={() => handleRealScan(manualQuery)}
                     >
                         <UserCheck className="mr-2 h-4 w-4" />
-                        {t('action.verify', 'Verify')} "{manualQuery}"
+                        {isScanning ? 'Verifying...' : `Verify "${manualQuery}" in Database`}
                     </Button>
                 )}
             </div>

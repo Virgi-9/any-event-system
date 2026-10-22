@@ -126,6 +126,9 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                             <Link
                                 key={item.href}
                                 href={item.href}
+                                prefetch="hover"
+                                cacheFor="2m"
+                                preserveScroll
                                 className={cn(
                                     'flex items-center text-sm rounded-md transition-colors relative group',
                                     collapsed ? 'justify-center px-2 py-2' : 'gap-3 px-2.5 py-2',
@@ -150,6 +153,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                         <Link
                             key={link.href}
                             href={link.href}
+                            prefetch="hover"
+                            cacheFor="2m"
                             className={cn(
                                 'flex items-center text-sm rounded-md transition-colors text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground',
                                 collapsed ? 'justify-center px-2 py-2' : 'gap-3 px-2.5 py-2',
@@ -204,6 +209,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                                     <Link
                                         key={item.href}
                                         href={item.href}
+                                        prefetch="hover"
+                                        cacheFor="2m"
                                         onClick={() => setMobileOpen(false)}
                                         className={cn(
                                             'min-h-[44px] flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors',

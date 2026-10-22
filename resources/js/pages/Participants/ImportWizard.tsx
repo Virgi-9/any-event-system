@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+import { Input } from '@/components/ui/Input';
 import { useTranslation } from '@/lib/i18n';
 import {
     Upload,
@@ -17,13 +18,42 @@ import {
     Check,
     Download,
     ShieldAlert,
+    Sparkles,
+    Trophy,
 } from 'lucide-react';
 
-export default function ImportWizard() {
+interface ImportWizardProps {
+    events?: { id: number; name: string; slug: string }[];
+}
+
+export default function ImportWizard({ events = [] }: ImportWizardProps) {
     const { t } = useTranslation();
     const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
-    const [fileName] = useState('summit_delegates_batch_02.xlsx');
-    const [importMode, setImportMode] = useState<'add_only' | 'update' | 'upsert'>('upsert');
+    const [selectedEventId, setSelectedEventId] = useState<number | ''>(
+        events.length > 0 ? events[0].id : ''
+    );
+    const [fileName, setFileName] = useState('');
+    const [headers, setHeaders] = useState<string[]>([]);
+    const [rawRows, setRawRows] = useState<Record<string, string>[]>([]);
+    const [detectedSectionTitle, setDetectedSectionTitle] = useState<string>('');
+    const [defaultCategory, setDefaultCategory] = useState<string>('Basket Putra');
+
+    const [columnMapping, setColumnMapping] = useState<{
+        name: string;
+        email: string;
+        phone: string;
+        organization: string;
+        category: string;
+    }>({
+        name: '',
+        email: '',
+        phone: '',
+        organization: '',
+        category: '',
+    });
+
+    const [isCommitting, setIsCommitting] = useState(false);
+    const [commitResult, setCommitResult] = useState<{ count: number; date: string } | null>(null);
 
     const steps = [
         { num: 1, title: t('import.stepUpload', '1. Upload File') },
@@ -33,23 +63,286 @@ export default function ImportWizard() {
         { num: 5, title: t('import.stepSummary', '5. Summary') },
     ];
 
+    // Helper to parse a single CSV line respecting quotes
+    const parseCSVLine = (line: string, delim: string): string[] => {
+        const result: string[] = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+            const char = line[i];
+            if (char === '"') {
+                inQuotes = !inQuotes;
+            } else if (char === delim && !inQuotes) {
+                result.push(current.trim());
+                current = '';
+            } else {
+                current += char;
+            }
+        }
+        result.push(current.trim());
+        return result;
+    };
+
+    const autoDetectMapping = (cols: string[]) => {
+        const mapping = { name: '', email: '', phone: '', organization: '', category: '' };
+
+        cols.forEach((col) => {
+            const lower = col.toLowerCase();
+            if (
+                lower.includes('nama pemain') ||
+                lower.includes('nama atlet') ||
+                lower.includes('nama lengkap') ||
+                lower.includes('nama') ||
+                lower.includes('name') ||
+                lower.includes('pemain') ||
+                lower.includes('atlet')
+            ) {
+                if (!mapping.name) mapping.name = col;
+            } else if (lower.includes('email') || lower.includes('mail')) {
+                if (!mapping.email) mapping.email = col;
+            } else if (lower.includes('hp') || lower.includes('phone') || lower.includes('wa') || lower.includes('kontak')) {
+                if (!mapping.phone) mapping.phone = col;
+            } else if (
+                lower.includes('tim') ||
+                lower.includes('team') ||
+                lower.includes('organisasi') ||
+                lower.includes('instansi') ||
+                lower.includes('catatan')
+            ) {
+                if (!mapping.organization) mapping.organization = col;
+            } else if (lower.includes('kategori') || lower.includes('category') || lower.includes('cabang') || lower.includes('divisi')) {
+                if (!mapping.category) mapping.category = col;
+            }
+        });
+
+        // Fallback: If no organization column, default organization to the team/name itself
+        if (mapping.name && !mapping.organization) {
+            mapping.organization = mapping.name;
+        }
+
+        setColumnMapping(mapping);
+    };
+
+    const processCSVText = (text: string, nameOfFile: string) => {
+        setFileName(nameOfFile);
+        const lines = text.split(/\r\n|\n/).map((l) => l.trim()).filter((l) => l.length > 0);
+        if (lines.length === 0) return;
+
+        // Auto-detect delimiter
+        const firstLine = lines[0];
+        const delimiter = firstLine.includes(';') ? ';' : firstLine.includes('\t') ? '\t' : ',';
+
+        // Check if Line 1 has event/sport title (e.g. ALAMTRI | BASKET PUTRA)
+        let sportDetected = 'Basket Putra';
+        if (firstLine.includes('|')) {
+            const parts = firstLine.split('|');
+            if (parts.length > 1) {
+                const sport = parts[1].replace(/[,"]+/g, '').trim();
+                if (sport) sportDetected = sport;
+            }
+        }
+        setDefaultCategory(sportDetected);
+
+        // Scan lines to find table headers
+        // In bracket sheets, headers could be at line 29 ("JUARA,NAMA PEMAIN,GD") or line 81 ("NO,NAMA PEMAIN,GD,CATATAN")
+        let bestHeaderIdx = 0;
+        let bestHeaders: string[] = [];
+        let highestScore = -1;
+
+        for (let i = 0; i < lines.length; i++) {
+            const rawCols = parseCSVLine(lines[i], delimiter).map((c) => c.replace(/^["']|["']$/g, '').trim());
+            const nonEmptyCols = rawCols.filter((c) => c.length > 0);
+            if (nonEmptyCols.length < 2) continue;
+
+            let score = 0;
+            rawCols.forEach((c) => {
+                const lower = c.toLowerCase();
+                if (lower.includes('nama pemain') || lower.includes('nama atlet')) score += 20;
+                else if (lower.includes('nama') || lower.includes('pemain') || lower.includes('name')) score += 10;
+                if (lower.includes('tim') || lower.includes('team')) score += 10;
+                if (lower.includes('juara') || lower.includes('no')) score += 5;
+                if (lower.includes('catatan') || lower.includes('email') || lower.includes('gd')) score += 5;
+            });
+
+            if (score > highestScore) {
+                highestScore = score;
+                bestHeaderIdx = i;
+                // Keep only non-empty unique columns
+                bestHeaders = rawCols.filter((c) => c.length > 0);
+            }
+        }
+
+        // If no scored header found, fallback to line 0 non-empty
+        if (highestScore <= 0 || bestHeaders.length === 0) {
+            bestHeaderIdx = 0;
+            bestHeaders = parseCSVLine(lines[0], delimiter)
+                .map((c) => c.replace(/^["']|["']$/g, '').trim())
+                .filter((c) => c.length > 0);
+        }
+
+        setHeaders(bestHeaders);
+        setDetectedSectionTitle(
+            lines[bestHeaderIdx - 1]?.replace(/[,"]+/g, '').trim() || `Baris ${bestHeaderIdx + 1}`
+        );
+
+        // Parse rows starting after the detected header row
+        const parsedRows: Record<string, string>[] = [];
+        for (let i = bestHeaderIdx + 1; i < lines.length; i++) {
+            const values = parseCSVLine(lines[i], delimiter).map((v) => v.replace(/^["']|["']$/g, '').trim());
+            // Stop if an empty line or a new section starts (e.g. "TOTAL JUMLAH PERTANDINGAN" or "DAFTAR PEMAIN")
+            const firstCell = values[0] || '';
+            if (
+                firstCell.includes('TOTAL') ||
+                firstCell.includes('PERTANDINGAN') ||
+                firstCell.includes('BAGAN') ||
+                firstCell.includes('Created by')
+            ) {
+                // If we already have rows, stop collecting for this table
+                if (parsedRows.length > 0) break;
+                else continue;
+            }
+
+            // Only add rows that have at least one meaningful value
+            const hasData = values.some((v) => v.length > 0 && v !== '-' && !v.includes('Sabtu,'));
+            if (hasData) {
+                const rowObj: Record<string, string> = {};
+                bestHeaders.forEach((h, colIdx) => {
+                    rowObj[h] = values[colIdx] || '';
+                });
+                // Ensure name isn't a date or header artifact
+                const candidateName = rowObj['NAMA PEMAIN'] || values[1] || values[0] || '';
+                if (candidateName && !candidateName.includes('Sabtu,') && candidateName !== 'GD' && candidateName !== '-') {
+                    rowObj['NAMA PEMAIN'] = candidateName;
+                    parsedRows.push(rowObj);
+                }
+            }
+        }
+
+        setRawRows(parsedRows);
+        autoDetectMapping(bestHeaders);
+        setStep(2);
+    };
+
+    const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            const text = evt.target?.result as string;
+            if (text) {
+                processCSVText(text, file.name);
+            }
+        };
+        reader.readAsText(file);
+    };
+
+    // Preset shortcut for Alamtri Basket
+    const handleLoadAlamtriSample = () => {
+        const sampleHeaders = ['NAMA PEMAIN', 'TIM / INSTANSI', 'CATATAN'];
+        const sampleData = [
+            { 'NAMA PEMAIN': 'TIM BASKET BLUE', 'TIM / INSTANSI': 'Alamtri Sport Division', 'CATATAN': 'Blue' },
+            { 'NAMA PEMAIN': 'TIM BASKET TOSCA', 'TIM / INSTANSI': 'Alamtri Sport Division', 'CATATAN': 'Tosca' },
+            { 'NAMA PEMAIN': 'TIM BASKET GREEN', 'TIM / INSTANSI': 'Alamtri Sport Division', 'CATATAN': 'Green' },
+            { 'NAMA PEMAIN': 'TIM BASKET ORANGE', 'TIM / INSTANSI': 'Alamtri Sport Division', 'CATATAN': 'Orange' },
+        ];
+
+        setFileName('AASC 2026 Alamtri - Bagan Pertandingan - BasketPutra.csv');
+        setDetectedSectionTitle('DAFTAR PEMAIN / TIM');
+        setHeaders(sampleHeaders);
+        setRawRows(sampleData);
+        setDefaultCategory('Basket Putra');
+        autoDetectMapping(sampleHeaders);
+        setStep(2);
+    };
+
+    // Calculate dynamic validation stats
+    const validCount = rawRows.filter((r) => columnMapping.name && r[columnMapping.name]?.trim().length > 0).length;
+    const invalidCount = rawRows.length - validCount;
+
+    const handleCommit = async () => {
+        if (!selectedEventId) return;
+        setIsCommitting(true);
+
+        const mappedRows = rawRows.map((r) => ({
+            name: columnMapping.name ? r[columnMapping.name] : '',
+            email: columnMapping.email ? r[columnMapping.email] : '',
+            phone: columnMapping.phone ? r[columnMapping.phone] : '',
+            organization: columnMapping.organization ? r[columnMapping.organization] : r[columnMapping.name] || '',
+            category: columnMapping.category ? r[columnMapping.category] || defaultCategory : defaultCategory,
+        }));
+
+        try {
+            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            const res = await fetch('/api/participants/import/commit-dataset', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    event_id: selectedEventId,
+                    rows: mappedRows,
+                }),
+            });
+
+            const data = await res.json();
+            setIsCommitting(false);
+
+            if (data.success) {
+                setCommitResult({
+                    count: data.imported_count,
+                    date: new Date().toLocaleString('id-ID'),
+                });
+                setStep(5);
+            }
+        } catch (err) {
+            setIsCommitting(false);
+            alert('Gagal mengimpor dataset. Pastikan format data benar.');
+        }
+    };
+
+    if (events.length === 0) {
+        return (
+            <AdminLayout>
+                <Head title={t('import.title', 'Import Participants')} />
+                <PageHeader
+                    title="Import Wizard"
+                    description="Pendaftaran peserta batch dari file spreadsheet."
+                    breadcrumbs={[{ label: 'Participants', href: '/participants' }, { label: 'Import Wizard' }]}
+                />
+                <Card className="p-12 text-center border-dashed mt-6">
+                    <h3 className="text-lg font-bold text-foreground">Belum Ada Event Aktif</h3>
+                    <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
+                        Untuk mengimpor dataset peserta/atlet, buat event perusahaan terlebih dahulu di menu Events.
+                    </p>
+                    <Link href="/events" className="mt-4 inline-block">
+                        <Button>Buka Events Hub & Buat Event</Button>
+                    </Link>
+                </Card>
+            </AdminLayout>
+        );
+    }
+
     return (
         <AdminLayout>
             <Head title={t('import.title', 'Import Participants')} />
 
             <PageHeader
                 title={t('import.title', 'Participant Import Wizard')}
-                description={t('import.desc', 'Import attendees from XLSX or CSV spreadsheets. Zero messaging is triggered upon commit.')}
+                description="Import attendees from CSV/Excel spreadsheets. Idempotent processing with Zero Auto-Messages invariant."
                 breadcrumbs={[{ label: 'Participants', href: '/participants' }, { label: 'Import Wizard' }]}
             />
 
-            {/* Mobile Stepper */}
-            <div className="md:hidden mb-6 p-3 rounded-lg border border-border bg-card space-y-2">
+            {/* Stepper */}
+            <div className="mb-6 p-3 rounded-lg border border-border bg-card">
                 <div className="flex items-center justify-between text-xs font-medium">
                     <span className="text-muted-foreground font-mono">Step {step} of {steps.length}</span>
                     <span className="font-semibold text-foreground">{steps[step - 1]?.title}</span>
                 </div>
-                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden mt-2">
                     <div
                         className="bg-primary h-full transition-all duration-300"
                         style={{ width: `${(step / steps.length) * 100}%` }}
@@ -57,194 +350,326 @@ export default function ImportWizard() {
                 </div>
             </div>
 
-            {/* Desktop Stepper */}
-            <div className="hidden md:block mb-8 overflow-x-auto pb-2">
-                <div className="flex items-center min-w-[500px]">
-                    {steps.map((s, idx) => (
-                        <React.Fragment key={s.num}>
-                            <div className="flex items-center gap-2">
-                                <div className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-semibold ${step === s.num ? 'bg-primary text-primary-foreground' : step > s.num ? 'bg-muted text-foreground' : 'bg-muted/40 text-muted-foreground'}`}>
-                                    {step > s.num ? <Check className="h-3.5 w-3.5" /> : s.num}
-                                </div>
-                                <span className={`text-xs font-medium whitespace-nowrap ${step === s.num ? 'text-foreground font-semibold' : 'text-muted-foreground'}`}>
-                                    {s.title}
-                                </span>
-                            </div>
-                            {idx < steps.length - 1 && <div className="flex-1 h-px bg-border mx-3 min-w-[20px]" />}
-                        </React.Fragment>
-                    ))}
-                </div>
-            </div>
-
+            {/* Step 1: Upload */}
             {step === 1 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>1. Select File & Mode</CardTitle>
-                        <CardDescription>Accepts .xlsx and UTF-8 .csv workbooks (macros and encrypted files rejected).</CardDescription>
+                        <CardTitle>1. Pilih Event & Upload File Spreadsheet</CardTitle>
+                        <CardDescription>
+                            Pilih event target dan unggah berkas CSV, TSV, atau gunakan shortcut dataset Alamtri.
+                        </CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-6">
-                        <div className="border-2 border-dashed border-border rounded-lg p-8 text-center bg-muted/10">
-                            <FileSpreadsheet className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                            <p className="font-semibold text-sm mb-1">{fileName}</p>
-                            <p className="text-xs text-muted-foreground mb-4">124.5 KB · 150 rows detected</p>
-                            <Button variant="outline" size="sm">
-                                <Upload className="mr-2 h-3.5 w-3.5" /> Browse File
+                    <CardContent className="space-y-4">
+                        <div className="space-y-1">
+                            <label className="text-xs font-semibold text-foreground">Pilih Event Target:</label>
+                            <select
+                                value={selectedEventId}
+                                onChange={(e) => setSelectedEventId(Number(e.target.value))}
+                                className="w-full h-9 rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                            >
+                                {events.map((ev) => (
+                                    <option key={ev.id} value={ev.id}>
+                                        {ev.name} (/{ev.slug})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="border-2 border-dashed border-border hover:border-primary/50 transition-colors rounded-xl p-8 text-center flex flex-col items-center justify-center relative cursor-pointer bg-muted/10">
+                            <input
+                                type="file"
+                                accept=".csv,.txt,.tsv"
+                                onChange={handleFileUpload}
+                                className="absolute inset-0 opacity-0 cursor-pointer"
+                            />
+                            <div className="p-3 bg-secondary rounded-full mb-3 text-secondary-foreground">
+                                <Upload className="h-6 w-6" />
+                            </div>
+                            <p className="text-sm font-semibold text-foreground">
+                                Klik untuk memilih file CSV / TSV dari komputer Anda
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                                Mendukung sheet bagan pertandingan, tabel kontingen, atau daftar tamu.
+                            </p>
+                        </div>
+
+                        <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-card">
+                            <div className="flex items-center gap-2">
+                                <Trophy className="h-4 w-4 text-primary" />
+                                <div>
+                                    <p className="text-xs font-semibold">Testing Cepat: Dataset Alamtri Basket</p>
+                                    <p className="text-[11px] text-muted-foreground">Muat 4 Tim Roster (*TIM BLUE, TOSCA, GREEN, ORANGE*) langsung.</p>
+                                </div>
+                            </div>
+                            <Button size="sm" variant="secondary" onClick={handleLoadAlamtriSample}>
+                                Muat Sample Alamtri
                             </Button>
                         </div>
-                        <div className="space-y-3">
-                            <label className="text-xs font-semibold uppercase text-muted-foreground">Import Resolution Mode</label>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                {[
-                                    { id: 'add_only', title: 'Add Only', desc: 'Create new records only' },
-                                    { id: 'update', title: 'Update Existing', desc: 'Update matching references' },
-                                    { id: 'upsert', title: 'Reviewed Upsert', desc: 'Insert new and preview updates' },
-                                ].map((mode) => (
-                                    <div
-                                        key={mode.id}
-                                        onClick={() => setImportMode(mode.id as any)}
-                                        className={`p-3 rounded-lg border cursor-pointer ${importMode === mode.id ? 'border-foreground bg-accent' : 'border-border hover:bg-muted/30'}`}
-                                    >
-                                        <p className="font-semibold text-sm">{mode.title}</p>
-                                        <p className="text-xs text-muted-foreground mt-1">{mode.desc}</p>
-                                    </div>
+                    </CardContent>
+                </Card>
+            )}
+
+            {/* Step 2: Map Columns */}
+            {step === 2 && (
+                <Card>
+                    <CardHeader>
+                        <div className="flex items-start justify-between flex-wrap gap-2">
+                            <div>
+                                <CardTitle>2. Pemetaan Kolom File ({fileName})</CardTitle>
+                                <CardDescription>
+                                    Sistem telah memindai tabel dan mencocokkan kolom secara cerdas.
+                                </CardDescription>
+                            </div>
+                            {detectedSectionTitle && (
+                                <Badge variant="secondary">Bagian: {detectedSectionTitle}</Badge>
+                            )}
+                        </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3.5">
+                        <div className="p-3 rounded-lg border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-muted/15">
+                            <div>
+                                <p className="font-semibold text-sm">Nama Lengkap / Nama Tim (Wajib)</p>
+                                <p className="text-xs text-muted-foreground">Kolom yang memuat identitas peserta / skuad tim</p>
+                            </div>
+                            <select
+                                value={columnMapping.name}
+                                onChange={(e) => setColumnMapping({ ...columnMapping, name: e.target.value })}
+                                className="h-8 rounded-md border border-input bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring sm:w-64 font-medium"
+                            >
+                                <option value="">-- Pilih Kolom Nama --</option>
+                                {headers.filter((h) => h.trim().length > 0).map((h) => (
+                                    <option key={h} value={h}>
+                                        Kolom: {h}
+                                    </option>
                                 ))}
+                            </select>
+                        </div>
+
+                        <div className="p-3 rounded-lg border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <p className="font-semibold text-sm">Tim / Kontingen / Perusahaan</p>
+                                <p className="text-xs text-muted-foreground">Nama kontingen atau divisi organisasi</p>
+                            </div>
+                            <select
+                                value={columnMapping.organization}
+                                onChange={(e) => setColumnMapping({ ...columnMapping, organization: e.target.value })}
+                                className="h-8 rounded-md border border-input bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring sm:w-64"
+                            >
+                                <option value="">-- Samakan dengan Nama Tim --</option>
+                                {headers.filter((h) => h.trim().length > 0).map((h) => (
+                                    <option key={h} value={h}>
+                                        Kolom: {h}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="p-3 rounded-lg border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <p className="font-semibold text-sm">Kategori Default / Cabang Olahraga</p>
+                                <p className="text-xs text-muted-foreground">Otomatis terdeteksi dari judul berkas atau pilih kolom</p>
+                            </div>
+                            <div className="flex items-center gap-2 sm:w-64">
+                                <Input
+                                    value={defaultCategory}
+                                    onChange={(e) => setDefaultCategory(e.target.value)}
+                                    placeholder="e.g. Basket Putra"
+                                    className="h-8 text-xs"
+                                />
                             </div>
                         </div>
+
+                        <div className="p-3 rounded-lg border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <p className="font-semibold text-sm">Alamat Email (Opsional)</p>
+                                <p className="text-xs text-muted-foreground">Jika kosong, sistem mengenerate email lokal otomatis</p>
+                            </div>
+                            <select
+                                value={columnMapping.email}
+                                onChange={(e) => setColumnMapping({ ...columnMapping, email: e.target.value })}
+                                className="h-8 rounded-md border border-input bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring sm:w-64"
+                            >
+                                <option value="">-- Kosongkan (Auto-Generate) --</option>
+                                {headers.filter((h) => h.trim().length > 0).map((h) => (
+                                    <option key={h} value={h}>
+                                        Kolom: {h}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="p-3 rounded-lg border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <p className="font-semibold text-sm">Nomor WhatsApp / HP (Opsional)</p>
+                                <p className="text-xs text-muted-foreground">Kontak darurat atau notifikasi</p>
+                            </div>
+                            <select
+                                value={columnMapping.phone}
+                                onChange={(e) => setColumnMapping({ ...columnMapping, phone: e.target.value })}
+                                className="h-8 rounded-md border border-input bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring sm:w-64"
+                            >
+                                <option value="">-- Tidak Dipetakan --</option>
+                                {headers.filter((h) => h.trim().length > 0).map((h) => (
+                                    <option key={h} value={h}>
+                                        Kolom: {h}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                     </CardContent>
-                    <CardFooter className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 border-t border-border pt-4">
-                        <Link href="/participants" className="w-full sm:w-auto"><Button variant="ghost" className="w-full sm:w-auto">{t('action.cancel', 'Cancel')}</Button></Link>
-                        <Button variant="default" onClick={() => setStep(2)} className="w-full sm:w-auto">
-                            Next: Map Columns <ArrowRight className="ml-2 h-4 w-4" />
+                    <CardFooter className="flex justify-between border-t border-border pt-4">
+                        <Button variant="outline" onClick={() => setStep(1)}>
+                            <ArrowLeft className="mr-2 h-4 w-4" /> Kembali
+                        </Button>
+                        <Button
+                            variant="default"
+                            disabled={!columnMapping.name}
+                            onClick={() => setStep(3)}
+                        >
+                            Lanjut: Validasi Data <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                     </CardFooter>
                 </Card>
             )}
 
-            {step === 2 && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>2. Map Spreadsheet Columns</CardTitle>
-                        <CardDescription>Assign columns to schema. Full Name is mandatory.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="rounded-lg border border-border divide-y divide-border">
-                            {[
-                                { target: 'Full Name (Required)', source: 'Column A: Name / Delegasi' },
-                                { target: 'Email Address (Optional)', source: 'Column B: Email_Contact' },
-                                { target: 'Phone / WhatsApp (Optional)', source: 'Column C: Phone_Number' },
-                                { target: 'Organization / Company', source: 'Column D: Perusahaan_Instansi' },
-                                { target: 'Participant Category', source: 'Column E: Category_Code (VIP / Speaker)' },
-                            ].map((row, i) => (
-                                <div key={i} className="p-3 sm:px-4 flex items-center justify-between text-sm">
-                                    <div>
-                                        <p className="font-medium">{row.target}</p>
-                                        <p className="text-xs text-muted-foreground font-mono">{row.source}</p>
-                                    </div>
-                                    <Badge variant="neutral" icon={<Check className="h-3 w-3" />}>Mapped</Badge>
-                                </div>
-                            ))}
-                        </div>
-                    </CardContent>
-                    <CardFooter className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 border-t border-border pt-4">
-                        <Button variant="outline" onClick={() => setStep(1)} className="w-full sm:w-auto"><ArrowLeft className="mr-2 h-4 w-4" /> {t('action.back', 'Back')}</Button>
-                        <Button variant="default" onClick={() => setStep(3)} className="w-full sm:w-auto">Next: Validate Rows <ArrowRight className="ml-2 h-4 w-4" /></Button>
-                    </CardFooter>
-                </Card>
-            )}
-
+            {/* Step 3: Validate */}
             {step === 3 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>3. Spreadsheet Validation</CardTitle>
-                        <CardDescription>Pre-commit check for formatting errors and duplicates.</CardDescription>
+                        <CardTitle>3. Hasil Validasi Dataset</CardTitle>
+                        <CardDescription>
+                            Pemeriksaan data sebelum disimpan ke database MySQL.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div className="p-4 rounded-lg border border-border bg-card text-center"><p className="text-2xl font-bold">148</p><p className="text-xs text-muted-foreground mt-1">Valid Rows</p></div>
-                            <div className="p-4 rounded-lg border border-border bg-card text-center"><p className="text-2xl font-bold">2</p><p className="text-xs text-muted-foreground mt-1">Warnings</p></div>
-                            <div className="p-4 rounded-lg border border-border bg-card text-center"><p className="text-2xl font-bold">0</p><p className="text-xs text-muted-foreground mt-1">Fatal Errors</p></div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            <div className="p-4 rounded-lg border border-border bg-card text-center">
+                                <p className="text-2xl font-bold text-foreground font-mono">{validCount}</p>
+                                <p className="text-xs text-muted-foreground mt-1">Baris Valid Siap Impor</p>
+                            </div>
+                            <div className="p-4 rounded-lg border border-border bg-card text-center">
+                                <p className="text-2xl font-bold text-foreground font-mono">{invalidCount}</p>
+                                <p className="text-xs text-muted-foreground mt-1">Baris Ditolak</p>
+                            </div>
+                            <div className="p-4 rounded-lg border border-border bg-card text-center col-span-2 sm:col-span-1">
+                                <p className="text-2xl font-bold text-foreground font-mono">{rawRows.length}</p>
+                                <p className="text-xs text-muted-foreground mt-1">Total Baris Terdeteksi</p>
+                            </div>
                         </div>
-                        <Alert variant="neutral" title="Notice on Absent Contacts">
-                            Rows #12 and #45 lack email/phone. Under FR-P02, these records remain fully operable for pass generation.
+
+                        <Alert variant="neutral" title="Kepatuhan PRD (FR-P02)">
+                            Email dan telepon bersifat opsional. Setiap tim/peserta yang diimpor tetap otomatis diterbitkan tiket E-Pass QR (*ULID*) yang valid di pos scanner.
                         </Alert>
                     </CardContent>
-                    <CardFooter className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 border-t border-border pt-4">
-                        <Button variant="outline" onClick={() => setStep(2)} className="w-full sm:w-auto"><ArrowLeft className="mr-2 h-4 w-4" /> {t('action.back', 'Back')}</Button>
-                        <Button variant="default" onClick={() => setStep(4)} className="w-full sm:w-auto">Next: Review Changes <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                    <CardFooter className="flex justify-between border-t border-border pt-4">
+                        <Button variant="outline" onClick={() => setStep(2)}>
+                            <ArrowLeft className="mr-2 h-4 w-4" /> Kembali
+                        </Button>
+                        <Button variant="default" disabled={validCount === 0} onClick={() => setStep(4)}>
+                            Lanjut: Tinjau Baris <ArrowRight className="ml-2 h-4 w-4" />
+                        </Button>
                     </CardFooter>
                 </Card>
             )}
 
+            {/* Step 4: Review */}
             {step === 4 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>4. Review Staged Changes</CardTitle>
-                        <CardDescription>142 inserts, 6 updates, 0 skips.</CardDescription>
+                        <CardTitle>4. Tinjau Data Siap Impor ({validCount} Entri)</CardTitle>
+                        <CardDescription>
+                            Periksa sampel baris data yang akan didaftarkan ke event.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <Table minWidth="min-w-[560px]">
+                        <Table minWidth="min-w-[600px]">
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Row</TableHead>
-                                    <TableHead>Action</TableHead>
-                                    <TableHead>Participant Name</TableHead>
-                                    <TableHead>Target Reference</TableHead>
-                                    <TableHead>Category</TableHead>
+                                    <TableHead>#</TableHead>
+                                    <TableHead>Nama Peserta / Tim</TableHead>
+                                    <TableHead>Tim / Kontingen</TableHead>
+                                    <TableHead>Kategori / Cabor</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {[
-                                    { row: '#01', action: 'INSERT', name: 'Dr. Hendra Gunawan', ref: 'EP-GUEST-1007', cat: 'Speaker' },
-                                    { row: '#02', action: 'UPDATE', name: 'Siti Rahmawati', ref: 'EP-GUEST-1002', cat: 'VIP' },
-                                    { row: '#03', action: 'INSERT', name: 'Raka Aditya', ref: 'EP-GUEST-1008', cat: 'Regular' },
-                                ].map((item) => (
-                                    <TableRow key={item.row}>
-                                        <TableCell className="font-mono text-xs">{item.row}</TableCell>
-                                        <TableCell><Badge variant={item.action === 'INSERT' ? 'primary' : 'neutral'}>{item.action}</Badge></TableCell>
-                                        <TableCell className="font-medium">{item.name}</TableCell>
-                                        <TableCell className="font-mono text-xs">{item.ref}</TableCell>
-                                        <TableCell><Badge variant="secondary">{item.cat}</Badge></TableCell>
+                                {rawRows.map((row, idx) => (
+                                    <TableRow key={idx}>
+                                        <TableCell className="font-mono text-xs">{idx + 1}</TableCell>
+                                        <TableCell className="font-semibold text-foreground">
+                                            {columnMapping.name ? row[columnMapping.name] : '—'}
+                                        </TableCell>
+                                        <TableCell className="text-xs">
+                                            {columnMapping.organization
+                                                ? row[columnMapping.organization] || row[columnMapping.name]
+                                                : row[columnMapping.name] || '—'}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge variant="secondary">{defaultCategory}</Badge>
+                                        </TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
                         </Table>
+
                         <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center gap-2 text-xs text-muted-foreground">
                             <ShieldAlert className="h-4 w-4 text-foreground shrink-0" />
-                            <span><strong>Safety invariant:</strong> Committing will NOT trigger any automated email or message.</span>
+                            <span>
+                                <strong>Zero Auto-Messages Invariant:</strong> Sistem tidak akan mengirim email atau pesan blast otomatis saat commit.
+                            </span>
                         </div>
                     </CardContent>
-                    <CardFooter className="flex flex-col-reverse sm:flex-row sm:justify-between gap-2.5 border-t border-border pt-4">
-                        <Button variant="outline" onClick={() => setStep(3)} className="w-full sm:w-auto"><ArrowLeft className="mr-2 h-4 w-4" /> {t('action.back', 'Back')}</Button>
-                        <Button variant="default" onClick={() => setStep(5)} className="w-full sm:w-auto">Commit Import Batch <Check className="ml-2 h-4 w-4" /></Button>
+                    <CardFooter className="flex justify-between border-t border-border pt-4">
+                        <Button variant="outline" onClick={() => setStep(3)}>
+                            <ArrowLeft className="mr-2 h-4 w-4" /> Kembali
+                        </Button>
+                        <Button
+                            variant="default"
+                            disabled={isCommitting}
+                            onClick={handleCommit}
+                        >
+                            {isCommitting ? 'Menyimpan ke Database...' : 'Commit Import Dataset'}
+                            <Check className="ml-2 h-4 w-4" />
+                        </Button>
                     </CardFooter>
                 </Card>
             )}
 
+            {/* Step 5: Summary */}
             {step === 5 && (
                 <Card>
                     <CardHeader>
                         <div className="flex items-center gap-2">
                             <CheckCircle2 className="h-6 w-6 text-foreground" />
-                            <CardTitle>5. Import Batch Committed Successfully</CardTitle>
+                            <CardTitle>5. Dataset Berhasil Disimpan ke Database!</CardTitle>
                         </div>
-                        <CardDescription>Batch #IMP-2026-002 was committed idempotently. 148 attendee records are now active in the event.</CardDescription>
+                        <CardDescription>
+                            Peserta/tim telah didaftarkan dan tiket QR pass resmi (*ULID*) telah diterbitkan.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="p-4 rounded-lg border border-border bg-card space-y-2 text-sm">
-                            <div className="flex justify-between"><span className="text-muted-foreground">Committed at:</span><span className="font-mono">2026-10-12 20:30 UTC+7</span></div>
-                            <div className="flex justify-between"><span className="text-muted-foreground">New records added:</span><span className="font-medium">142</span></div>
-                            <div className="flex justify-between"><span className="text-muted-foreground">Profiles updated:</span><span className="font-medium">6</span></div>
-                            <div className="flex justify-between"><span className="text-muted-foreground">Messages dispatched:</span><span className="font-medium">0 (Approval required for campaigns)</span></div>
-                        </div>
-                        <div className="pt-2">
-                            <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                                <Download className="mr-2 h-4 w-4" />
-                                {t('action.downloadAudit', 'Download Audit Log (.csv)')}
-                            </Button>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Waktu Commit:</span>
+                                <span className="font-mono">{commitResult?.date}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Peserta & Pass Terbit:</span>
+                                <span className="font-bold text-foreground font-mono">{commitResult?.count} Tim / Atlet</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Kategori:</span>
+                                <span className="font-semibold text-foreground">{defaultCategory}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Status Notifikasi:</span>
+                                <span className="text-muted-foreground">0 Pesan (Terkunci aman sesuai PRD)</span>
+                            </div>
                         </div>
                     </CardContent>
-                    <CardFooter className="flex flex-col sm:flex-row sm:justify-end gap-2.5 border-t border-border pt-4">
-                        <Link href="/participants" className="w-full sm:w-auto"><Button variant="default" className="w-full sm:w-auto">Return to Participant Directory</Button></Link>
+                    <CardFooter className="flex justify-end gap-2 border-t border-border pt-4">
+                        <Link href="/participants">
+                            <Button variant="default">Lihat di Direktori Peserta</Button>
+                        </Link>
                     </CardFooter>
                 </Card>
             )}
