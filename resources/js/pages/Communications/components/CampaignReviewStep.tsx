@@ -115,13 +115,13 @@ export function CampaignReviewStep({
                             <strong className="text-foreground">To:</strong> Budi Santoso &lt;budi.santoso@example.com&gt;
                         </div>
                         <div>
-                            <strong className="text-foreground">From:</strong> Global Tech Summit Operations &lt;noreply@eventplatform.id&gt;
+                            <strong className="text-foreground">From:</strong> EMS Adaro-Alamtri Operations &lt;noreply@adaro-alamtri.id&gt;
                         </div>
                     </div>
                     <div className="text-sm text-foreground whitespace-pre-wrap leading-relaxed font-sans">
                         {body
                             .replace(/{{guest_name}}/g, 'Budi Santoso')
-                            .replace(/{{event_name}}/g, 'Global Tech & Gaming Summit 2026')
+                            .replace(/{{event_name}}/g, 'Event Management System Adaro-Alamtri')
                             .replace(/{{qr_pass_link}}/g, 'https://event.id/pass/EP-GUEST-1001')
                             .replace(/{{assigned_room}}/g, 'Room 402, Tower B')
                             .replace(/{{category}}/g, 'Speaker')}

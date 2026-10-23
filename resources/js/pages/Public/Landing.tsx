@@ -18,17 +18,17 @@ export default function PublicLanding() {
 
     return (
         <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
-            <Head title="Global Tech & Gaming Summit 2026" />
+            <Head title="Event Management System Adaro-Alamtri" />
 
             <header className="sticky top-0 z-40 w-full border-b border-border bg-card/90 backdrop-blur-xs">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
                     <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                        <div className="h-8 w-8 rounded-md bg-primary flex items-center justify-center text-primary-foreground font-bold text-sm shrink-0">
-                            EP
+                        <div className="h-8 w-8 rounded-md bg-primary flex items-center justify-center text-primary-foreground font-bold text-[10px] shrink-0">
+                            EMS
                         </div>
                         <div className="leading-tight min-w-0">
                             <span className="font-semibold text-sm tracking-tight block truncate max-w-[130px] xs:max-w-[190px] sm:max-w-none">
-                                Global Tech & Gaming Summit 2026
+                                Event Management System Adaro-Alamtri
                             </span>
                             <span className="text-[11px] text-muted-foreground hidden sm:block">
                                 Official Event Guide & Schedule
@@ -41,11 +41,6 @@ export default function PublicLanding() {
                             <Button variant="default" size="sm">
                                 <QrCode className="mr-1.5 h-3.5 w-3.5" />
                                 {t('nav.myPass', 'My Pass')}
-                            </Button>
-                        </Link>
-                        <Link href="/admin">
-                            <Button variant="outline" size="sm">
-                                {t('nav.staffOps', 'Staff Ops')}
                             </Button>
                         </Link>
                         <LanguageToggle />
@@ -66,7 +61,7 @@ export default function PublicLanding() {
                         </div>
 
                         <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground font-sans">
-                            Global Tech & Gaming Summit 2026
+                            Event Management System Adaro-Alamtri
                         </h1>
 
                         <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
@@ -263,7 +258,7 @@ export default function PublicLanding() {
 
             <footer className="border-t border-border py-8 bg-card text-xs text-muted-foreground">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <p>{t('landing.footerRights', '© 2026 Global Tech & Gaming Summit · Internal Operations Platform')}</p>
+                    <p>{t('landing.footerRights', '© 2026 Event Management System Adaro-Alamtri. Internal Operations Platform.')}</p>
                     <div className="flex items-center gap-4">
                         <Link href="/portal" className="hover:text-foreground transition-colors">
                             {t('nav.myPass', 'Guest Portal')}

@@ -10,7 +10,7 @@ export interface ParticipantLayoutProps {
 }
 
 export function ParticipantLayout({
-    eventName = 'Global Tech Summit 2026',
+    eventName = 'EMS Adaro-Alamtri',
     children,
 }: ParticipantLayoutProps) {
     return (

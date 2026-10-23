@@ -70,7 +70,7 @@ export const idTranslations: Record<string, string> = {
     'landing.accessCardDesc': 'Semua peserta terdaftar wajib menunjukkan pass acara pribadi di pemindai kedatangan (Pintu A atau Pintu B). Pass diterbitkan dengan token kriptografi khusus tujuan dan tidak menampilkan data kontak pribadi di lencana QR fisik.',
     'landing.viewMyPass': 'Lihat Pass Saya',
     'landing.staffTerminal': 'Terminal Staf Operasional',
-    'landing.footerRights': '© 2026 Global Tech & Gaming Summit · Platform Operasional Internal',
+    'landing.footerRights': '© 2026 Event Management System Adaro-Alamtri. Platform Operasional Internal.',
 
     'dashboard.title': 'Ikhtisar Operasional',
     'dashboard.desc': 'Pelacakan status langsung di meja presensi, agenda, dan bagan kompetisi.',
@@ -348,7 +348,7 @@ export const idTranslations: Record<string, string> = {
 
     // Pendaftaran Publik & RSVP
     'register.pageTitle': 'Pendaftaran & Konfirmasi RSVP',
-    'register.pageDesc': 'Daftarkan kehadiran tiket Anda untuk Global Tech & Gaming Summit 2026 atau konfirmasi undangan resmi.',
+    'register.pageDesc': 'Daftarkan kehadiran Anda untuk Event Management System Adaro-Alamtri atau konfirmasi undangan resmi.',
     'register.tabRegister': '1. Pendaftaran Mandiri',
     'register.tabRsvp': '2. Konfirmasi Undangan RSVP',
     'register.selectPass': 'Pilih Kategori Tiket',

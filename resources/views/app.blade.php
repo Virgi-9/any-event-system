@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'Event Platform') }}</title>
+        <title inertia>{{ config('app.name', 'EMS Adaro-Alamtri') }}</title>
 
         <!-- Space Grotesk & Space Mono fonts as specified in design.md -->
         <link rel="preconnect" href="https://fonts.bunny.net">

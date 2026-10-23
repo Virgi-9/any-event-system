@@ -82,7 +82,7 @@ export const mockExportJobs: ExportJob[] = [
         sanitized: true,
         filters: {
             category: 'All Categories',
-            scope: 'Summit 2026',
+            scope: 'Adaro-Alamtri 2026',
         },
     },
     {

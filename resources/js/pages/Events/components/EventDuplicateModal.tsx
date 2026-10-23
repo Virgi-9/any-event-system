@@ -78,7 +78,7 @@ export function EventDuplicateModal({
                         <Input
                             value={newName}
                             onChange={(e) => setNewName(e.target.value)}
-                            placeholder="e.g. Global Tech Summit 2027"
+                            placeholder="e.g. Adaro-Alamtri Event 2027"
                         />
                     </div>
 

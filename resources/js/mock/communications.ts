@@ -83,7 +83,7 @@ export const mockCampaigns: CampaignItem[] = [
         id: 'cmp_01',
         reference: 'CMP-2026-001',
         title: 'Delegate Pass Credential Dispatch - Batch 01',
-        subject: 'Your Official Pass for Global Tech & Gaming Summit 2026',
+        subject: 'Your Official Pass for Event Management System Adaro-Alamtri',
         channel: 'email',
         audience: 'all',
         audienceLabel: 'All Registered Participants',

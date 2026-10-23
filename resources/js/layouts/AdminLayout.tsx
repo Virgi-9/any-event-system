@@ -15,6 +15,7 @@ import {
     Globe,
     FileSpreadsheet,
     FolderKanban,
+    LogOut,
 } from 'lucide-react';
 import { AdminHeader } from '@/components/AdminHeader';
 import { useTranslation } from '@/lib/i18n';
@@ -23,6 +24,13 @@ import { Badge } from '@/components/ui/Badge';
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
     const { url, props } = usePage<{
+        auth?: {
+            user?: {
+                id: number;
+                name: string;
+                email: string;
+            } | null;
+        };
         currentEvent?: {
             id: string;
             name: string;
@@ -33,6 +41,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         } | null;
     }>();
     const currentEvent = props.currentEvent;
+    const currentUser = props.auth?.user;
     const { t } = useTranslation();
     const [collapsed, setCollapsed] = useState<boolean>(() => {
         if (typeof window !== 'undefined') {
@@ -179,15 +188,29 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                     ))}
                 </nav>
 
-                <div className={cn('p-3 border-t border-sidebar-border flex items-center', collapsed ? 'justify-center' : 'gap-2')}>
-                    <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs shrink-0 aspect-square">
-                        OP
+                <div className={cn('p-3 border-t border-sidebar-border flex items-center justify-between', collapsed ? 'justify-center' : 'gap-2')}>
+                    <div className="flex items-center gap-2 min-w-0">
+                        <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs shrink-0 aspect-square text-secondary-foreground">
+                            {currentUser?.name ? currentUser.name.substring(0, 2).toUpperCase() : 'OP'}
+                        </div>
+                        {!collapsed && (
+                            <div className="truncate text-xs leading-tight min-w-0">
+                                <p className="font-medium text-sidebar-foreground truncate">{currentUser?.name || 'Event Manager'}</p>
+                                <p className="text-muted-foreground text-[10px] truncate">{currentUser?.email || 'ops@adaro-alamtri.id'}</p>
+                            </div>
+                        )}
                     </div>
                     {!collapsed && (
-                        <div className="truncate text-xs leading-tight">
-                            <p className="font-medium text-sidebar-foreground truncate">Event Manager</p>
-                            <p className="text-muted-foreground text-[10px] truncate">ops@eventplatform.internal</p>
-                        </div>
+                        <Link
+                            href="/logout"
+                            method="post"
+                            as="button"
+                            className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                            title="Keluar dari sesi"
+                            aria-label="Keluar dari sesi"
+                        >
+                            <LogOut className="h-4 w-4" />
+                        </Link>
                     )}
                 </div>
             </aside>

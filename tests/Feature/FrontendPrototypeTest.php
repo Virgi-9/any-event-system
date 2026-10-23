@@ -26,6 +26,7 @@ class FrontendPrototypeTest extends TestCase
             '/reports',
             '/events',
             '/register',
+            '/login',
         ];
 
         foreach ($routes as $route) {

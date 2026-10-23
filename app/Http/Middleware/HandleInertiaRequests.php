@@ -62,8 +62,17 @@ class HandleInertiaRequests extends Middleware
             // Safely fallback when tables are not yet migrated
         }
 
+        $user = $request->user();
+
         return [
             ...parent::share($request),
+            'auth' => [
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ] : null,
+            ],
             'currentEvent' => $currentEvent,
         ];
     }

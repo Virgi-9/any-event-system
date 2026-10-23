@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from './lib/theme';
 import { LanguageProvider } from './lib/i18n';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Event Platform';
+const appName = import.meta.env.VITE_APP_NAME || 'EMS Adaro-Alamtri';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

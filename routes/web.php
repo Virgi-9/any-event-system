@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckinScannerController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\CompetitionController;
@@ -20,6 +21,11 @@ use Inertia\Inertia;
 Route::get('/', function () {
     return Inertia::render('Public/Landing');
 })->name('home');
+
+// Staff Authentication (PRD: Public staff registration is disabled)
+Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/register', function () {
     return Inertia::render('Public/Register');

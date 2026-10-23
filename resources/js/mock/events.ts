@@ -34,9 +34,9 @@ export interface OperationalMetrics {
 
 export const mockEvent: EventItem = {
     id: 'evt_01j9a8b7c6d5e4f3g2h1',
-    name: 'Global Tech & Gaming Summit 2026',
-    slug: 'summit-2026',
-    client: 'Acme Enterprise Group',
+    name: 'Event Management System Adaro-Alamtri',
+    slug: 'adaro-alamtri-2026',
+    client: 'PT Adaro-Alamtri',
     timezone: 'Asia/Jakarta (UTC+7)',
     status: 'live',
     startsAt: '2026-10-14T08:00:00Z',

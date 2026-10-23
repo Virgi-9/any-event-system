@@ -70,7 +70,7 @@ export const enTranslations: Record<string, string> = {
     'landing.accessCardDesc': 'All admitted attendees must present their personal event pass at arrival scanners (Gate A or Gate B). Passes are issued with purpose-scoped cryptographic tokens and contain zero exposed personal contact details on the physical QR badge.',
     'landing.viewMyPass': 'View My Pass',
     'landing.staffTerminal': 'Operations Staff Terminal',
-    'landing.footerRights': '© 2026 Global Tech & Gaming Summit · Internal Operations Platform',
+    'landing.footerRights': '© 2026 Event Management System Adaro-Alamtri. Internal Operations Platform.',
 
     'dashboard.title': 'Operations Overview',
     'dashboard.desc': 'Live status tracking across check-in, agenda, and competition fixtures.',
@@ -348,7 +348,7 @@ export const enTranslations: Record<string, string> = {
 
     // Public Registration & RSVP
     'register.pageTitle': 'Event Registration & RSVP',
-    'register.pageDesc': 'Register your attendance for Global Tech & Gaming Summit 2026 or confirm official delegate RSVP.',
+    'register.pageDesc': 'Register your attendance for Event Management System Adaro-Alamtri or confirm official delegate RSVP.',
     'register.tabRegister': '1. New Registration',
     'register.tabRsvp': '2. Delegate RSVP Confirmation',
     'register.selectPass': 'Select Ticket Category',

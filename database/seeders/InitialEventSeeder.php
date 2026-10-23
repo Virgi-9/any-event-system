@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\EventModule;
 use App\Models\ParticipantCategory;
 use App\Models\Role;
+use App\Models\StaffAssignment;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -19,11 +20,20 @@ class InitialEventSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::firstOrCreate(
-            ['email' => 'admin@anyeventsystem.id'],
+        $admin = User::updateOrCreate(
+            ['email' => 'admin@adaro-alamtri.id'],
             [
                 'name' => 'Jonni Administrator',
                 'password' => Hash::make('password123'),
+                'email_verified_at' => now(),
+            ]
+        );
+
+        $superAdmin = User::updateOrCreate(
+            ['email' => 'adminganteng@gmail.com'],
+            [
+                'name' => 'Admin Ganteng',
+                'password' => Hash::make('sirheriganteng'),
                 'email_verified_at' => now(),
             ]
         );
@@ -41,10 +51,10 @@ class InitialEventSeeder extends Seeder
         }
 
         $client = Client::firstOrCreate(
-            ['slug' => 'any-event-corp'],
+            ['slug' => 'adaro-alamtri'],
             [
-                'name' => 'Any Event Corporation',
-                'contact_email' => 'contact@anyeventsystem.id',
+                'name' => 'PT Adaro-Alamtri',
+                'contact_email' => 'contact@adaro-alamtri.id',
                 'contact_phone' => '+6281234567890',
                 'status' => 'active',
             ]
@@ -95,5 +105,19 @@ class InitialEventSeeder extends Seeder
                 'is_active' => true,
             ]
         );
+
+        $superAdminRole = Role::where('slug', 'super-admin')->first();
+        if ($superAdminRole && $event) {
+            StaffAssignment::firstOrCreate([
+                'user_id' => $superAdmin->id,
+                'event_id' => $event->id,
+                'role_id' => $superAdminRole->id,
+            ]);
+            StaffAssignment::firstOrCreate([
+                'user_id' => $admin->id,
+                'event_id' => $event->id,
+                'role_id' => $superAdminRole->id,
+            ]);
+        }
     }
 }

@@ -119,7 +119,7 @@ export default function Register() {
                             <p className="text-xs sm:text-sm text-muted-foreground max-w-lg mx-auto">
                                 {t(
                                     'register.pageDesc',
-                                    'Register your attendance for Global Tech & Gaming Summit 2026 or confirm official delegate RSVP.',
+                                    'Register your attendance for Event Management System Adaro-Alamtri or confirm official delegate RSVP.',
                                 )}
                             </p>
                         </div>
@@ -260,7 +260,7 @@ export default function Register() {
             </main>
 
             <footer className="border-t border-border py-4 text-center text-xs text-muted-foreground select-none">
-                Global Tech & Gaming Summit 2026 • Reusable Operations Platform
+                Event Management System Adaro-Alamtri. Reusable Operations Platform.
             </footer>
         </div>
     );
