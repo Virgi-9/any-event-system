@@ -59,11 +59,15 @@ export function CardContent({
     className,
     ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-    const hasCustomPadding = className && /(^|\s)(p-\S+|py-\S+|pt-\S+)/.test(className);
+    const hasFullPadding = className && /(^|\s)(p-\S+)/.test(className);
+    const hasXPadding = className && /(^|\s)(px-\S+)/.test(className);
+    const hasYPadding = className && /(^|\s)(py-\S+|pt-\S+|pb-\S+)/.test(className);
+
     return (
         <div
             className={cn(
-                hasCustomPadding ? '' : 'p-5 md:p-6 pt-0',
+                !hasFullPadding && !hasXPadding && 'px-5 md:px-6',
+                !hasFullPadding && !hasYPadding && 'p-5 md:p-6 pt-0',
                 className,
             )}
             {...props}

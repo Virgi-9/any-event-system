@@ -18,28 +18,8 @@ import {
     UserCheck,
 } from 'lucide-react';
 
-type ScanOutcome =
-    | 'idle'
-    | 'accepted'
-    | 'already_checked_in'
-    | 'cancelled'
-    | 'wrong_location'
-    | 'revoked'
-    | 'outside_window'
-    | 'invalid_pass'
-    | 'unverified';
-
-interface ScanResultData {
-    outcome: ScanOutcome;
-    titleKey: string;
-    descKey: string;
-    defaultTitle: string;
-    defaultDesc: string;
-    guestName?: string;
-    category?: string;
-    reference?: string;
-    timestamp?: string;
-}
+import { ScanOutcome, buildOutcomesMap } from './components/scannerData';
+import { ScanOutcomeCard } from './components/ScanOutcomeCard';
 
 interface CheckinScannerProps {
     event?: { id: string; name: string; slug: string } | null;
@@ -64,78 +44,7 @@ export default function CheckinScanner({
         timestamp?: string;
     } | null>(null);
 
-    const outcomesMap: Record<ScanOutcome, ScanResultData> = {
-        idle: { outcome: 'idle', titleKey: '', descKey: '', defaultTitle: '', defaultDesc: '' },
-        accepted: {
-            outcome: 'accepted',
-            titleKey: 'scan.acceptedTitle',
-            descKey: 'scan.acceptedDesc',
-            defaultTitle: 'Accepted',
-            defaultDesc: 'Check-in recorded idempotently.',
-            guestName: dynamicGuest?.name,
-            category: dynamicGuest?.category,
-            reference: dynamicGuest?.reference,
-            timestamp: dynamicGuest?.timestamp || 'Just now',
-        },
-        already_checked_in: {
-            outcome: 'already_checked_in',
-            titleKey: 'scan.alreadyTitle',
-            descKey: 'scan.alreadyDesc',
-            defaultTitle: 'Already Checked In',
-            defaultDesc: 'First attendance was already recorded.',
-            guestName: dynamicGuest?.name,
-            category: dynamicGuest?.category,
-            reference: dynamicGuest?.reference,
-            timestamp: dynamicGuest?.timestamp || 'Earlier today',
-        },
-        cancelled: {
-            outcome: 'cancelled',
-            titleKey: 'scan.cancelledTitle',
-            descKey: 'scan.cancelledDesc',
-            defaultTitle: 'Registration Cancelled',
-            defaultDesc: 'This guest registration was cancelled. Entry denied.',
-            guestName: dynamicGuest?.name,
-            category: dynamicGuest?.category,
-            reference: dynamicGuest?.reference,
-        },
-        wrong_location: {
-            outcome: 'wrong_location',
-            titleKey: 'scan.wrongLocationTitle',
-            descKey: 'scan.wrongLocationDesc',
-            defaultTitle: 'Wrong Location / Activity',
-            defaultDesc: 'Pass is valid for another gate or hall.',
-            guestName: dynamicGuest?.name,
-            category: dynamicGuest?.category,
-        },
-        revoked: {
-            outcome: 'revoked',
-            titleKey: 'scan.revokedTitle',
-            descKey: 'scan.revokedDesc',
-            defaultTitle: 'Pass Revoked / Expired',
-            defaultDesc: 'Credential was superseded by an operator. Request reissue.',
-        },
-        outside_window: {
-            outcome: 'outside_window',
-            titleKey: 'scan.outsideWindowTitle',
-            descKey: 'scan.outsideWindowDesc',
-            defaultTitle: 'Outside Access Window',
-            defaultDesc: 'Current time is outside session interval.',
-        },
-        invalid_pass: {
-            outcome: 'invalid_pass',
-            titleKey: 'scan.invalidTitle',
-            descKey: 'scan.invalidDesc',
-            defaultTitle: 'Invalid Pass Token',
-            defaultDesc: 'QR payload does not match any recognized event pass credential.',
-        },
-        unverified: {
-            outcome: 'unverified',
-            titleKey: 'scan.unverifiedTitle',
-            descKey: 'scan.unverifiedDesc',
-            defaultTitle: 'Not Verified — Retry',
-            defaultDesc: 'Connection timed out. Never cached as success. Please retry when connected.',
-        },
-    };
+    const outcomesMap = buildOutcomesMap(dynamicGuest);
 
     const triggerScan = (type: ScanOutcome) => {
         setIsScanning(true);
@@ -235,62 +144,7 @@ export default function CheckinScanner({
                 </p>
             </div>
 
-            {outcome !== 'idle' && (
-                <div className="mb-4">
-                    <Card
-                        className={`p-4 border ${
-                            outcome === 'accepted'
-                                ? 'border-primary/50 bg-primary/10'
-                                : outcome === 'revoked' || outcome === 'cancelled' || outcome === 'invalid_pass'
-                                ? 'border-destructive/40 bg-destructive/10'
-                                : 'border-border bg-card'
-                        }`}
-                    >
-                        <CardContent className="p-0 space-y-2">
-                            <div className="flex items-center gap-2">
-                                {outcome === 'accepted' && (
-                                    <CheckCircle2 className="h-6 w-6 text-foreground" />
-                                )}
-                                {outcome === 'already_checked_in' && (
-                                    <AlertTriangle className="h-6 w-6 text-muted-foreground" />
-                                )}
-                                {(outcome === 'cancelled' || outcome === 'revoked') && (
-                                    <XCircle className="h-6 w-6 text-destructive" />
-                                )}
-                                {outcome === 'outside_window' && (
-                                    <Clock className="h-6 w-6 text-muted-foreground" />
-                                )}
-                                {outcome === 'invalid_pass' && (
-                                    <ShieldAlert className="h-6 w-6 text-destructive" />
-                                )}
-                                {outcome === 'unverified' && (
-                                    <RefreshCw className="h-6 w-6 text-muted-foreground" />
-                                )}
-
-                                <h2 className="text-xl font-bold tracking-tight">
-                                    {t(currentResult.titleKey, currentResult.defaultTitle)}
-                                </h2>
-                            </div>
-
-                            <p className="text-xs text-muted-foreground">
-                                {t(currentResult.descKey, currentResult.defaultDesc)}
-                            </p>
-
-                            {currentResult.guestName && (
-                                <div className="mt-3 pt-3 border-t border-border/60 flex items-center justify-between text-xs">
-                                    <div>
-                                        <p className="font-semibold text-sm">{currentResult.guestName}</p>
-                                        <p className="text-muted-foreground font-mono">{currentResult.reference}</p>
-                                    </div>
-                                    {currentResult.category && (
-                                        <Badge variant="secondary">{currentResult.category}</Badge>
-                                    )}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
-            )}
+            <ScanOutcomeCard outcome={outcome} result={currentResult} />
 
             <div className="space-y-2 mb-4">
                 <div className="relative">

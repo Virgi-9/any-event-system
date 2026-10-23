@@ -22,7 +22,17 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
-    const { url } = usePage();
+    const { url, props } = usePage<{
+        currentEvent?: {
+            id: string;
+            name: string;
+            slug: string;
+            client: string;
+            status: string;
+            timezone: string;
+        } | null;
+    }>();
+    const currentEvent = props.currentEvent;
     const { t } = useTranslation();
     const [collapsed, setCollapsed] = useState<boolean>(() => {
         if (typeof window !== 'undefined') {
@@ -89,15 +99,15 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                 >
                     <div className={cn('flex items-center overflow-hidden', collapsed ? 'justify-center' : 'gap-2.5')}>
                         <div className="h-7 w-7 rounded-md bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground font-bold text-xs shrink-0 aspect-square select-none">
-                            EP
+                            {currentEvent?.name ? currentEvent.name.substring(0, 2).toUpperCase() : 'EP'}
                         </div>
                         {!collapsed && (
                             <div className="leading-tight truncate">
-                                <p className="text-xs font-semibold text-sidebar-foreground truncate">
-                                    Summit 2026
+                                <p className="text-xs font-semibold text-sidebar-foreground truncate" title={currentEvent?.name || 'Event Platform'}>
+                                    {currentEvent?.name || 'Event Platform'}
                                 </p>
-                                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                                    Internal Ops
+                                <p className="text-[10px] text-muted-foreground uppercase tracking-wider truncate">
+                                    {currentEvent?.client || 'Internal Ops'}
                                 </p>
                             </div>
                         )}
@@ -108,11 +118,13 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                     <div className="p-3 border-b border-sidebar-border bg-muted/20">
                         <div className="flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">Lifecycle</span>
-                            <Badge variant="primary">{t('status.live', 'LIVE')}</Badge>
+                            <Badge variant={currentEvent?.status === 'live' ? 'primary' : 'outline'} className="uppercase text-[10px]">
+                                {currentEvent?.status ? t(`status.${currentEvent.status}`, currentEvent.status.toUpperCase()) : 'READY'}
+                            </Badge>
                         </div>
                         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-1.5">
                             <Globe className="h-3 w-3 shrink-0" />
-                            <span className="truncate">Asia/Jakarta (UTC+7)</span>
+                            <span className="truncate">{currentEvent?.timezone || 'Asia/Jakarta (UTC+7)'}</span>
                         </div>
                     </div>
                 )}
@@ -186,10 +198,10 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                     <div className="relative flex flex-col w-64 bg-sidebar border-r border-sidebar-border p-4 h-full z-10">
                         <div className="flex items-center justify-between pb-4 border-b border-sidebar-border">
                             <div className="flex items-center gap-2">
-                                <div className="h-7 w-7 rounded-md bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground font-bold text-xs">
-                                    EP
+                                <div className="h-7 w-7 rounded-md bg-sidebar-primary flex items-center justify-center text-sidebar-primary-foreground font-bold text-xs shrink-0">
+                                    {currentEvent?.name ? currentEvent.name.substring(0, 2).toUpperCase() : 'EP'}
                                 </div>
-                                <span className="font-semibold text-sm">Event Platform</span>
+                                <span className="font-semibold text-sm truncate">{currentEvent?.name || 'Event Platform'}</span>
                             </div>
                             <button
                                 type="button"

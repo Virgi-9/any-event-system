@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\EventStatus;
+use App\Models\Event;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -35,9 +38,33 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $currentEvent = null;
+        try {
+            if (Schema::hasTable('events')) {
+                $event = Event::with('client')
+                    ->where('status', EventStatus::Live)
+                    ->latest()
+                    ->first()
+                    ?? Event::with('client')->latest()->first();
+
+                if ($event) {
+                    $currentEvent = [
+                        'id' => (string) $event->id,
+                        'name' => $event->name,
+                        'slug' => $event->slug,
+                        'client' => $event->client?->name ?? 'Internal Ops',
+                        'status' => $event->status->value,
+                        'timezone' => $event->timezone ?? 'Asia/Jakarta (UTC+7)',
+                    ];
+                }
+            }
+        } catch (\Throwable) {
+            // Safely fallback when tables are not yet migrated
+        }
+
         return [
             ...parent::share($request),
-            //
+            'currentEvent' => $currentEvent,
         ];
     }
 }

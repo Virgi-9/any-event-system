@@ -42,9 +42,12 @@ class AdminDashboardController extends Controller
             ->map(fn (Activity $act) => [
                 'id' => (string) $act->id,
                 'title' => $act->title,
+                'timeRange' => $act->starts_at->format('H:i').' - '.$act->ends_at->format('H:i').' WIB',
+                'dayFormatted' => $act->starts_at->format('d M Y'),
                 'startsAt' => $act->starts_at->toISOString(),
                 'venue' => $act->venue ?? 'Main Stage',
                 'speaker' => $act->speaker ?? '-',
+                'status' => now()->between($act->starts_at, $act->ends_at) ? 'ongoing' : 'scheduled',
             ]);
 
         return Inertia::render('Dashboard/Index', [

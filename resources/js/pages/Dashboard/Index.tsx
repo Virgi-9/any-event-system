@@ -16,6 +16,7 @@ import {
     Trophy,
     ArrowUpRight,
     CalendarPlus,
+    MapPin,
 } from 'lucide-react';
 
 interface DashboardIndexProps {
@@ -181,7 +182,7 @@ export default function DashboardIndex({
                             </Button>
                         </Link>
                     </CardHeader>
-                    <CardContent className="divide-y divide-border pt-0">
+                    <CardContent className="px-5 md:px-6 pt-0 pb-5 md:pb-6 divide-y divide-border">
                         {recentActivities.length === 0 ? (
                             <div className="py-8 text-center text-xs text-muted-foreground">
                                 Belum ada agenda aktivitas yang dijadwalkan untuk event ini.
@@ -189,12 +190,20 @@ export default function DashboardIndex({
                         ) : (
                             recentActivities.map((act) => (
                                 <div key={act.id} className="py-3.5 first:pt-0 last:pb-0 flex items-start justify-between gap-4">
-                                    <div className="space-y-1">
-                                        <div className="flex items-center gap-2">
-                                            <Badge variant={act.status === 'ongoing' ? 'primary' : 'neutral'}>
-                                                {act.startsAt || 'Schedule'}
+                                    <div className="space-y-1.5 flex-1">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <Badge variant={act.status === 'ongoing' ? 'primary' : 'neutral'} className="font-mono text-[11px]">
+                                                {act.timeRange || act.startsAt || 'Schedule'}
                                             </Badge>
-                                            <span className="text-xs text-muted-foreground font-mono">{act.venue}</span>
+                                            {act.dayFormatted && (
+                                                <span className="text-[11px] text-muted-foreground font-medium px-2 py-0.5 rounded bg-muted/40 border border-border">
+                                                    {act.dayFormatted}
+                                                </span>
+                                            )}
+                                            <span className="text-xs text-muted-foreground font-mono flex items-center gap-1">
+                                                <MapPin className="h-3 w-3 shrink-0 text-muted-foreground" />
+                                                {act.venue}
+                                            </span>
                                         </div>
                                         <p className="text-sm font-semibold text-foreground">{act.title}</p>
                                         <p className="text-xs text-muted-foreground">{act.speaker}</p>
@@ -212,7 +221,7 @@ export default function DashboardIndex({
                             {t('dashboard.quickActionsDesc', 'Immediate administrative dispatch actions.')}
                         </p>
                     </CardHeader>
-                    <CardContent className="space-y-2.5 pt-0">
+                    <CardContent className="px-5 md:px-6 pt-0 pb-5 md:pb-6 space-y-2.5">
                         <Link href="/checkin" className="block">
                             <div className="p-3 rounded-lg border border-border hover:bg-muted/30 transition-colors flex items-center justify-between">
                                 <div className="space-y-0.5">

@@ -99,7 +99,7 @@ export default function PortalIndex({ guest, queriedToken }: PortalIndexProps) {
             eventName={`${eventTitle} · ${clientTitle}`}
             guestName={guest.name || 'Peserta'}
         >
-            <Head title={`E-Pass — ${guest.name}`} />
+            <Head title={`E-Pass: ${guest.name}`} />
 
             <Card className="overflow-hidden border border-border shadow-md max-w-lg mx-auto">
                 <div className="bg-primary p-6 text-primary-foreground flex flex-col items-center text-center">
@@ -127,7 +127,7 @@ export default function PortalIndex({ guest, queriedToken }: PortalIndexProps) {
 
                     <div className="space-y-1">
                         <p className="text-xs text-muted-foreground">
-                            Registration Ref: <span className="font-mono text-foreground font-semibold">{guest.reference || '—'}</span>
+                            Registration Ref: <span className="font-mono text-foreground font-semibold">{guest.reference || '-'}</span>
                         </p>
                         <p className="text-[11px] text-muted-foreground max-w-sm">
                             {t('portal.securityNotice', 'Confidential Event Pass. QR code contains only a secure pass identifier. Never share in public groups.')}
