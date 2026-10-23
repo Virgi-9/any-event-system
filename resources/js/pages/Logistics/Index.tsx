@@ -30,6 +30,30 @@ interface ParticipantOption {
     organization?: string;
 }
 
+interface ShuttleRowItem {
+    id: string;
+    runCode: string;
+    vehicle: string;
+    driver: string;
+    departureTime: string;
+    capacity: number;
+    bookedSeats: number;
+    status: string;
+    route: string;
+}
+
+interface RoomRowItem {
+    id: string;
+    hotelName: string;
+    roomNumber: string;
+    roomType: string;
+    capacity: number;
+    guestName: string;
+    checkIn: string;
+    checkOut: string;
+    status: string;
+}
+
 interface LogisticsIndexProps {
     event?: { id: string; name: string } | null;
     rooms?: any[];
@@ -74,7 +98,7 @@ export default function LogisticsIndex({
         { id: 'baggage', label: t('logistics.tabBaggage', '3. Baggage Tracking'), icon: Luggage },
     ];
 
-    const shuttles: TransportRunItem[] = propShuttles.map((s) => ({
+    const shuttles: ShuttleRowItem[] = propShuttles.map((s) => ({
         id: String(s.id),
         runCode: s.route_name || `SHUTTLE-${s.id}`,
         vehicle: s.vehicle_name,
@@ -86,15 +110,15 @@ export default function LogisticsIndex({
         route: s.route_name,
     }));
 
-    const rooms: RoomItem[] = propRooms.map((r) => ({
+    const rooms: RoomRowItem[] = propRooms.map((r) => ({
         id: String(r.id),
         hotelName: r.hotel_name,
         roomNumber: r.room_number,
         roomType: r.room_type,
         capacity: r.capacity,
         guestName: r.assignments?.[0]?.event_participant?.participant?.name || 'Unassigned',
-        checkIn: r.assignments?.[0]?.check_in_date || '—',
-        checkOut: r.assignments?.[0]?.check_out_date || '—',
+        checkIn: r.assignments?.[0]?.check_in_date || '-',
+        checkOut: r.assignments?.[0]?.check_out_date || '-',
         status: r.assignments && r.assignments.length > 0 ? 'occupied' : 'available',
     }));
 

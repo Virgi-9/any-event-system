@@ -80,7 +80,7 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
             location: saved.venueName,
             start_date: saved.startsAt || new Date().toISOString(),
             end_date: saved.endsAt || new Date(Date.now() + 86400000 * 14).toISOString(),
-            modules: saved.modules,
+            modules: saved.modules as unknown as Record<string, boolean>,
         }, {
             preserveScroll: true,
             onSuccess: () => setIsEditorOpen(false),

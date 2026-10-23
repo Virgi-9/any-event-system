@@ -175,16 +175,16 @@ export default function ParticipantsIndex({
                                     <TableCell className="font-mono text-xs font-semibold">{p.reference}</TableCell>
                                     <TableCell>
                                         <div className="font-medium text-foreground">{p.name}</div>
-                                        <div className="text-xs text-muted-foreground font-mono">{p.email || '—'}</div>
+                                        <div className="text-xs text-muted-foreground font-mono">{p.email || '-'}</div>
                                     </TableCell>
-                                    <TableCell className="text-muted-foreground text-xs">{p.organization || '—'}</TableCell>
+                                    <TableCell className="text-muted-foreground text-xs">{p.organization || '-'}</TableCell>
                                     <TableCell>
                                         <Badge variant="secondary">{p.category}</Badge>
                                     </TableCell>
                                     <TableCell>
                                         <Badge
                                             variant={
-                                                p.rsvpStatus === 'accepted' || p.rsvpStatus === 'attending'
+                                                p.rsvpStatus === 'accepted' || (p.rsvpStatus as string) === 'attending'
                                                     ? 'primary'
                                                     : p.rsvpStatus === 'pending'
                                                     ? 'neutral'
