@@ -11,6 +11,7 @@ use App\Models\EventParticipant;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -126,18 +127,37 @@ class ActivityController extends Controller
             'event_participant_id' => 'required|exists:event_participants,id',
         ]);
 
-        if ($activity->capacity && $activity->enrollments()->count() >= $activity->capacity) {
-            return back()->withErrors(['capacity' => 'Kapasitas sesi agenda ini sudah penuh.']);
-        }
+        return DB::transaction(function () use ($activity, $validated) {
+            $locked = Activity::where('id', $activity->id)->lockForUpdate()->firstOrFail();
 
-        ActivityEnrollment::firstOrCreate([
-            'activity_id' => $activity->id,
-            'event_participant_id' => $validated['event_participant_id'],
-        ], [
-            'enrolled_at' => now(),
-        ]);
+            if ($locked->capacity && $locked->enrollments()->count() >= $locked->capacity) {
+                return back()->withErrors(['capacity' => 'Kapasitas sesi agenda ini sudah penuh.']);
+            }
 
-        return back()->with('success', 'Peserta berhasil didaftarkan ke sesi agenda.');
+            $epId = (int) $validated['event_participant_id'];
+            $hasOverlap = ActivityEnrollment::where('event_participant_id', $epId)
+                ->whereHas('activity', function ($q) use ($locked) {
+                    $q->where('id', '!=', $locked->id)
+                        ->where(function ($sub) use ($locked) {
+                            $sub->whereBetween('starts_at', [$locked->starts_at, $locked->ends_at])
+                                ->orWhereBetween('ends_at', [$locked->starts_at, $locked->ends_at]);
+                        });
+                })
+                ->exists();
+
+            ActivityEnrollment::firstOrCreate([
+                'activity_id' => $locked->id,
+                'event_participant_id' => $epId,
+            ], [
+                'enrolled_at' => now(),
+            ]);
+
+            $msg = $hasOverlap
+                ? 'Peserta berhasil didaftarkan (Peringatan: Terdapat potensi jadwal bentrok dengan sesi lain).'
+                : 'Peserta berhasil didaftarkan ke sesi agenda.';
+
+            return back()->with('success', $msg);
+        });
     }
 
     private function ensureDefaultActivities(Event $event): void

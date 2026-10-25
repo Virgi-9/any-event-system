@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Checkin;
 
+use App\Authorization\EventAuthorization;
 use App\Enums\AttendanceStatus;
 use App\Enums\EventStatus;
 use App\Enums\ScanResultStatus;
@@ -46,6 +47,7 @@ class ProcessCheckinScanAction
                     ->orWhere('registration_number', strtoupper($raw))
                     ->orWhere('registration_number', $normalizedOto0)
                     ->orWhere('registration_number', $normalized0toO)
+                    ->lockForUpdate()
                     ->first();
 
                 if ($ep) {
@@ -75,6 +77,16 @@ class ProcessCheckinScanAction
             $eventParticipant = $pass->eventParticipant;
             $event = $eventParticipant->event;
 
+            // Scanner operator authorization check
+            if (! EventAuthorization::can($scanner, $event, 'checkin.scan')) {
+                return [
+                    'status' => ScanResultStatus::PermissionDenied,
+                    'message' => 'Petugas scanner tidak memiliki wewenang untuk event ini.',
+                    'participant' => null,
+                    'scanned_at' => now()->toISOString(),
+                ];
+            }
+
             if ($pass->is_revoked) {
                 return $this->recordCheckin($eventParticipant, $checkinPoint, $pass, $scanner, ScanResultStatus::Revoked);
             }
@@ -91,7 +103,13 @@ class ProcessCheckinScanAction
                 return $this->recordCheckin($eventParticipant, $checkinPoint, $pass, $scanner, ScanResultStatus::Cancelled);
             }
 
-            if ($eventParticipant->attendance_status === AttendanceStatus::CheckedIn) {
+            // FR-C01 / FR-C03: Deduplication - Check if already accepted at this point or already checked in
+            $alreadyCheckedInAtPoint = Checkin::where('checkin_point_id', $checkinPoint->id)
+                ->where('event_participant_id', $eventParticipant->id)
+                ->where('scan_result', ScanResultStatus::Accepted->value)
+                ->exists();
+
+            if ($alreadyCheckedInAtPoint || $eventParticipant->attendance_status === AttendanceStatus::CheckedIn) {
                 return $this->recordCheckin($eventParticipant, $checkinPoint, $pass, $scanner, ScanResultStatus::AlreadyCheckedIn);
             }
 
@@ -105,7 +123,7 @@ class ProcessCheckinScanAction
     }
 
     protected function recordCheckin(
-        $eventParticipant,
+        EventParticipant $eventParticipant,
         CheckinPoint $checkinPoint,
         Pass $pass,
         User $scanner,

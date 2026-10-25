@@ -14,6 +14,7 @@ enum ScanResultStatus: string
     case OutsideWindow = 'outside_window';
     case InvalidPass = 'invalid_pass';
     case Unverified = 'unverified';
+    case PermissionDenied = 'permission_denied';
 
     public function isSuccess(): bool
     {
@@ -31,6 +32,7 @@ enum ScanResultStatus: string
             self::OutsideWindow => 'Check-in window is not currently open',
             self::InvalidPass => 'Invalid or unrecognized pass QR code',
             self::Unverified => 'Verification required before entry',
+            self::PermissionDenied => 'Scanner operator is not authorized for this event',
         };
     }
 }

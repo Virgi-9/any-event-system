@@ -49,9 +49,9 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
     const filteredEvents = events.filter((e) => {
         const matchesStatus = statusFilter === 'all' || e.status === statusFilter;
         const matchesSearch =
-            e.name.toLowerCase().includes(search.toLowerCase()) ||
-            e.client.toLowerCase().includes(search.toLowerCase()) ||
-            e.slug.toLowerCase().includes(search.toLowerCase());
+            (e.name || '').toLowerCase().includes(search.toLowerCase()) ||
+            (e.client || '').toLowerCase().includes(search.toLowerCase()) ||
+            (e.slug || '').toLowerCase().includes(search.toLowerCase());
         return matchesStatus && matchesSearch;
     });
 
@@ -72,6 +72,27 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
 
     const handleSaveEvent = (saved: EventItem) => {
         // Backend sync via Inertia router
+        if (editingEvent) {
+            router.put(`/events/${editingEvent.id}`, {
+                name: saved.name,
+                client_name: saved.client || 'Alamtri Group',
+                slug: saved.slug,
+                description: saved.description,
+                location: saved.venueName,
+                start_date: saved.startsAt || new Date().toISOString(),
+                end_date: saved.endsAt || new Date(Date.now() + 86400000 * 14).toISOString(),
+                status: saved.status,
+                modules: saved.modules as unknown as Record<string, boolean>,
+            }, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setIsEditorOpen(false);
+                    setEditingEvent(null);
+                },
+            });
+            return;
+        }
+
         router.post('/events', {
             name: saved.name,
             client_name: saved.client || 'Alamtri Group',
@@ -84,6 +105,15 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
         }, {
             preserveScroll: true,
             onSuccess: () => setIsEditorOpen(false),
+        });
+    };
+
+    const handleDeleteEvent = (event: EventItem) => {
+        if (!confirm(`Hapus draft event "${event.name}" (${event.slug})?`)) {
+            return;
+        }
+        router.delete(`/events/${event.id}`, {
+            preserveScroll: true,
         });
     };
 
@@ -242,6 +272,7 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
                                 event={evt}
                                 onEdit={handleOpenEdit}
                                 onDuplicate={handleOpenDuplicate}
+                                onDelete={handleDeleteEvent}
                             />
                         ))}
                     </div>

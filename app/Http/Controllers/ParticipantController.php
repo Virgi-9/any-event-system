@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\Participants\GenerateParticipantPassAction;
+use App\Actions\Participants\IssueParticipantAccessTokenAction;
 use App\Enums\ApprovalStatus;
 use App\Enums\AttendanceStatus;
 use App\Enums\RegistrationStatus;
@@ -14,6 +15,7 @@ use App\Models\Event;
 use App\Models\EventParticipant;
 use App\Models\Participant;
 use App\Models\ParticipantCategory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -74,7 +76,7 @@ class ParticipantController extends Controller
         $validated = $request->validate([
             'event_id' => 'required|exists:events,id',
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
+            'email' => 'nullable|email|max:255',
             'phone' => 'nullable|string|max:30',
             'organization' => 'nullable|string|max:255',
             'category_id' => 'nullable|exists:participant_categories,id',
@@ -83,9 +85,19 @@ class ParticipantController extends Controller
         $event = Event::findOrFail($validated['event_id']);
         $clientId = $event->client_id ?? Client::first()->id;
 
+        $hasProvidedEmail = ! empty($validated['email']);
+        $email = $hasProvidedEmail
+            ? $validated['email']
+            : Str::slug($validated['name']).'+'.substr(hash('sha256', $validated['name'].':'.time()), 0, 8).'@'.Str::slug($event->slug).'.local';
+
         $participant = Participant::firstOrCreate(
-            ['client_id' => $clientId, 'email' => $validated['email']],
-            ['name' => $validated['name'], 'phone' => $validated['phone'], 'organization' => $validated['organization']]
+            ['client_id' => $clientId, 'email' => $email],
+            [
+                'name' => $validated['name'],
+                'phone' => $validated['phone'] ?? null,
+                'organization' => $validated['organization'] ?? null,
+                'metadata' => ['has_provided_email' => $hasProvidedEmail],
+            ]
         );
 
         $eventParticipant = EventParticipant::firstOrCreate(
@@ -104,5 +116,22 @@ class ParticipantController extends Controller
         $passAction->execute($eventParticipant);
 
         return back()->with('success', 'Participant registered successfully.');
+    }
+
+    /**
+     * FR-R03: Issue a high-entropy portal login token for a participant.
+     */
+    public function issuePortalToken(
+        EventParticipant $eventParticipant,
+        IssueParticipantAccessTokenAction $action
+    ): JsonResponse {
+        $result = $action->execute($eventParticipant);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Tautan login portal peserta berhasil dibuat.',
+            'url' => $result['url'],
+            'token' => $result['token'],
+        ]);
     }
 }

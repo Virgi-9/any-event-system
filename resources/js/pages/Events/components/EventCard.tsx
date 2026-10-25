@@ -17,15 +17,17 @@ import {
     Clock,
     Archive,
     Radio,
+    Trash2,
 } from 'lucide-react';
 
 interface EventCardProps {
     event: EventItem;
     onEdit: (event: EventItem) => void;
     onDuplicate: (event: EventItem) => void;
+    onDelete?: (event: EventItem) => void;
 }
 
-export function EventCard({ event, onEdit, onDuplicate }: EventCardProps) {
+export function EventCard({ event, onEdit, onDuplicate, onDelete }: EventCardProps) {
     const { t } = useTranslation();
 
     const statusBadge = () => {
@@ -169,6 +171,17 @@ export function EventCard({ event, onEdit, onDuplicate }: EventCardProps) {
                         <Settings className="h-3.5 w-3.5" />
                         Config
                     </Button>
+                    {onDelete && event.participantCount === 0 && event.status === 'draft' && (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => onDelete(event)}
+                            className="h-9 sm:h-8 px-2 text-xs text-destructive hover:bg-destructive/10"
+                            title="Hapus Event Draft"
+                        >
+                            <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                    )}
                 </div>
 
                 <Link href="/admin" className="w-full sm:w-auto">
