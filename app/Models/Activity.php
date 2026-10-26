@@ -33,4 +33,19 @@ class Activity extends Model
     {
         return $this->hasMany(ActivityEnrollment::class);
     }
+
+    public function venue(): BelongsTo
+    {
+        return $this->belongsTo(Venue::class);
+    }
+
+    public function speakers(): HasMany
+    {
+        return $this->hasMany(ActivitySpeaker::class);
+    }
+
+    public function checkinPoints(): HasMany
+    {
+        return $this->hasMany(CheckinPoint::class);
+    }
 }

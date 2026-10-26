@@ -1,5 +1,5 @@
 import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +15,9 @@ import {
 
 export default function PublicLanding() {
     const { t } = useTranslation();
+    const { currentEvent } = usePage<{
+        currentEvent?: { id: string; name: string; slug: string; client: string } | null;
+    }>().props;
 
     return (
         <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
@@ -87,11 +90,19 @@ export default function PublicLanding() {
                                     {t('landing.openPass', 'Open Digital Pass & Itinerary')}
                                 </Button>
                             </Link>
-                            <a href="#schedule" className="w-full sm:w-auto">
-                                <Button variant="secondary" size="lg" className="w-full sm:w-auto justify-center">
-                                    {t('landing.browseSchedule', 'Browse Public Schedule')}
-                                </Button>
-                            </a>
+                            {currentEvent ? (
+                                <Link href={`/e/${currentEvent.slug}/agenda`} className="w-full sm:w-auto">
+                                    <Button variant="secondary" size="lg" className="w-full sm:w-auto justify-center">
+                                        Lihat Agenda Publik
+                                    </Button>
+                                </Link>
+                            ) : (
+                                <a href="#schedule" className="w-full sm:w-auto">
+                                    <Button variant="secondary" size="lg" className="w-full sm:w-auto justify-center">
+                                        {t('landing.browseSchedule', 'Browse Public Schedule')}
+                                    </Button>
+                                </a>
+                            )}
                         </div>
                     </div>
                 </section>

@@ -52,6 +52,8 @@ class EventController extends Controller
                 'participantCount' => $event->eventParticipants->count(),
                 'description' => $event->description ?? '',
                 'venueName' => $event->location ?? 'TBA',
+                'publishedSections' => $event->branding['published_sections'] ?? [],
+                'publishedAt' => $event->published_at?->toISOString(),
             ]);
 
         return Inertia::render('Events/Index', [
@@ -161,5 +163,43 @@ class EventController extends Controller
         $action->execute($event, $validated['name'], $validated['slug']);
 
         return back()->with('success', 'Event template duplicated successfully without participants.');
+    }
+
+    public function publish(Event $event, Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user) {
+            EventAuthorization::authorize($user, $event, 'events.manage');
+        }
+
+        $validated = $request->validate([
+            'section' => 'required|string|in:landing,agenda,bracket',
+            'state' => 'required|boolean',
+        ]);
+
+        $branding = $event->branding ?? [];
+        $publishedSections = $branding['published_sections'] ?? [];
+
+        if ($validated['state']) {
+            if (! in_array($validated['section'], $publishedSections, true)) {
+                $publishedSections[] = $validated['section'];
+            }
+        } else {
+            $publishedSections = array_values(array_filter(
+                $publishedSections,
+                fn ($s) => $s !== $validated['section']
+            ));
+        }
+
+        $branding['published_sections'] = $publishedSections;
+
+        $event->update([
+            'branding' => $branding,
+            'published_at' => ! empty($publishedSections) ? ($event->published_at ?? now()) : null,
+        ]);
+
+        $statusText = $validated['state'] ? 'dipublikasikan' : 'ditarik dari publik';
+
+        return back()->with('success', "Bagian {$validated['section']} berhasil {$statusText}.");
     }
 }

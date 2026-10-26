@@ -15,7 +15,11 @@ use App\Http\Controllers\LogisticsController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ParticipantImportController;
 use App\Http\Controllers\ParticipantPortalController;
+use App\Http\Controllers\PublicEventController;
+use App\Http\Controllers\RegistrationFormController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StaffAssignmentController;
+use App\Http\Controllers\StaffController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -23,6 +27,8 @@ use Inertia\Inertia;
 Route::get('/', function () {
     return Inertia::render('Public/Landing');
 })->name('home');
+Route::get('/e/{slug}', [PublicEventController::class, 'show'])->name('public.event');
+Route::get('/e/{slug}/agenda', [PublicEventController::class, 'agenda'])->name('public.agenda');
 
 // Staff Authentication (PRD: Public staff registration is disabled)
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -42,32 +48,49 @@ Route::post('/portal/logout', [ParticipantPortalController::class, 'logout'])->n
 // Jonni's Domain 01: Core & Dashboard
 Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
 
+// Staff Management
+Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
+Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+Route::put('/staff/{user}', [StaffController::class, 'update'])->name('staff.update');
+Route::post('/staff/{user}/assign', [StaffAssignmentController::class, 'store'])->name('staff.assign');
+Route::delete('/staff/assignments/{assignment}', [StaffAssignmentController::class, 'destroy'])->name('staff.assign.revoke');
+
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
 Route::post('/events', [EventController::class, 'store'])->name('events.store');
 Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
 Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');
 Route::post('/events/{event}/status', [EventController::class, 'updateStatus'])->name('events.status.update');
 Route::post('/events/{event}/duplicate', [EventController::class, 'duplicate'])->name('events.duplicate');
+Route::post('/events/{event}/publish', [EventController::class, 'publish'])->name('events.publish');
+Route::get('/events/{event}/forms', [RegistrationFormController::class, 'index'])->name('events.forms.index');
+Route::post('/events/{event}/forms', [RegistrationFormController::class, 'store'])->name('events.forms.store');
+Route::put('/events/{event}/forms/{form}', [RegistrationFormController::class, 'update'])->name('events.forms.update');
+Route::post('/events/{event}/forms/{form}/toggle', [RegistrationFormController::class, 'toggle'])->name('events.forms.toggle');
 
 // Jonni's Domain 02: Participants & 5-Step Import
-Route::get('/participants', [ParticipantController::class, 'index'])->name('participants.index');
-Route::post('/participants', [ParticipantController::class, 'store'])->name('participants.store');
+Route::get('/participants', [ParticipantController::class, 'index'])->name('participants.index')->middleware('event.module:participants');
+Route::post('/participants', [ParticipantController::class, 'store'])->name('participants.store')->middleware('event.module:participants');
 Route::post('/participants/{eventParticipant}/token', [ParticipantController::class, 'issuePortalToken'])->name('participants.token');
+Route::post('/participants/{eventParticipant}/cancel', [ParticipantController::class, 'cancel'])->name('participants.cancel');
+Route::post('/participants/bulk-assign', [ParticipantController::class, 'bulkAssign'])->name('participants.bulk-assign');
 
-Route::get('/participants/import', [ParticipantImportController::class, 'create'])->name('participants.import');
-Route::post('/api/participants/import/upload', [ParticipantImportController::class, 'upload'])->name('api.participants.import.upload');
-Route::post('/api/participants/import/{batch}/map', [ParticipantImportController::class, 'map'])->name('api.participants.import.map');
-Route::post('/api/participants/import/{batch}/commit', [ParticipantImportController::class, 'commit'])->name('api.participants.import.commit');
-Route::post('/api/participants/import/commit-dataset', [ParticipantImportController::class, 'commitDirect'])->name('api.participants.import.commit-dataset');
+Route::get('/participants/import', [ParticipantImportController::class, 'create'])->name('participants.import')->middleware('event.module:participants');
+Route::post('/api/participants/import/upload', [ParticipantImportController::class, 'upload'])->name('api.participants.import.upload')->middleware('event.module:participants');
+Route::post('/api/participants/import/{batch}/map', [ParticipantImportController::class, 'map'])->name('api.participants.import.map')->middleware('event.module:participants');
+Route::post('/api/participants/import/{batch}/commit', [ParticipantImportController::class, 'commit'])->name('api.participants.import.commit')->middleware('event.module:participants');
+Route::post('/api/participants/import/commit-dataset', [ParticipantImportController::class, 'commitDirect'])->name('api.participants.import.commit-dataset')->middleware('event.module:participants');
 
 // Jonni's Domain 03: Scanner & Check-in Point API
-Route::get('/checkin', [CheckinScannerController::class, 'index'])->name('checkin.scanner');
-Route::post('/api/checkin/scan', [CheckinScannerController::class, 'scan'])->name('api.checkin.scan');
-Route::post('/api/checkin/attendance/{eventParticipant}/correct', [CheckinScannerController::class, 'correctAttendance'])->name('api.checkin.correct');
+Route::get('/checkin', [CheckinScannerController::class, 'index'])->name('checkin.scanner')->middleware('event.module:checkin');
+Route::get('/checkin/{checkinPoint}/print', [CheckinScannerController::class, 'printList'])->name('checkin.print');
+Route::post('/api/checkin/scan', [CheckinScannerController::class, 'scan'])->name('api.checkin.scan')->middleware('event.module:checkin');
+Route::post('/api/checkin/attendance/{eventParticipant}/correct', [CheckinScannerController::class, 'correctAttendance'])->name('api.checkin.correct')->middleware('event.module:checkin');
 
 Route::get('/agenda', [ActivityController::class, 'index'])->name('agenda.index');
 Route::post('/agenda', [ActivityController::class, 'store'])->name('agenda.store');
 Route::post('/agenda/{activity}/enroll', [ActivityController::class, 'enroll'])->name('agenda.enroll');
+Route::get('/agenda/{activity}/online-access', [ActivityController::class, 'getOnlineAccess'])->name('agenda.online-access');
+Route::post('/agenda/{activity}/self-checkin', [ActivityController::class, 'selfCheckin'])->name('agenda.self-checkin');
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/logistics', [LogisticsController::class, 'selectEvent'])->name('logistics.select-event');

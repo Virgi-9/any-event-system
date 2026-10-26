@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ParticipantLayout } from '@/layouts/ParticipantLayout';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -18,28 +18,39 @@ import {
     Check,
     X,
 } from 'lucide-react';
+import { PortalPassCard, PortalGuestData } from './components/PortalPassCard';
 
-interface PortalIndexProps {
-    guest?: {
-        id?: string;
-        name?: string;
-        email?: string;
-        phone?: string;
-        organization?: string;
-        category?: string;
-        event?: string;
-        client?: string;
-        passCode?: string;
-        reference?: string;
-        rsvpStatus?: string;
-        attendanceStatus?: string;
-        isRevoked?: boolean;
-    } | null;
-    isAuthenticated?: boolean;
+interface EnrolledActivity {
+    id: string;
+    title: string;
+    timeRange: string;
+    venue: string;
+    kind: string;
+    status: string;
 }
 
-export default function PortalIndex({ guest, isAuthenticated = false }: PortalIndexProps) {
+interface RoomAssignmentInfo {
+    roomNumber: string;
+    propertyName: string;
+    checkinDate: string;
+    checkoutDate: string;
+}
+
+interface PortalIndexProps {
+    guest?: PortalGuestData | null;
+    isAuthenticated?: boolean;
+    enrolledActivities?: EnrolledActivity[];
+    roomAssignment?: RoomAssignmentInfo | null;
+}
+
+export default function PortalIndex({
+    guest,
+    isAuthenticated = false,
+    enrolledActivities = [],
+    roomAssignment = null,
+}: PortalIndexProps) {
     const { t } = useTranslation();
+    const { flash } = usePage<{ flash?: { success?: string; error?: string } }>().props;
     const [tokenInput, setTokenInput] = useState('');
     const [isSubmittingRsvp, setIsSubmittingRsvp] = useState(false);
 
@@ -81,6 +92,20 @@ export default function PortalIndex({ guest, isAuthenticated = false }: PortalIn
                         </p>
                     </div>
 
+                    {flash?.error && (
+                        <div className="p-3 text-xs rounded-md bg-destructive/10 text-destructive border border-destructive/20 flex items-center gap-2 text-left">
+                            <ShieldAlert className="h-4 w-4 shrink-0" />
+                            <span>{flash.error}</span>
+                        </div>
+                    )}
+
+                    {flash?.success && (
+                        <div className="p-3 text-xs rounded-md bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 flex items-center gap-2 text-left">
+                            <CheckCircle2 className="h-4 w-4 shrink-0" />
+                            <span>{flash.success}</span>
+                        </div>
+                    )}
+
                     <form onSubmit={handleRedeem} className="space-y-3 pt-2 text-left">
                         <div className="space-y-1">
                             <label className="text-xs font-semibold text-foreground">
@@ -109,6 +134,8 @@ export default function PortalIndex({ guest, isAuthenticated = false }: PortalIn
     const eventTitle = guest.event || 'Event Operasional';
     const clientTitle = guest.client || 'Perusahaan Penyelenggara';
 
+    const isAttending = guest?.rsvpStatus === 'attending' || guest?.rsvpStatus === 'accepted';
+
     return (
         <ParticipantLayout
             eventName={`${eventTitle} · ${clientTitle}`}
@@ -117,59 +144,29 @@ export default function PortalIndex({ guest, isAuthenticated = false }: PortalIn
             <Head title={`E-Pass: ${guest.name}`} />
 
             <div className="max-w-lg mx-auto space-y-4">
-                <Card className="overflow-hidden border border-border shadow-md">
-                    <div className="bg-primary p-6 text-primary-foreground flex flex-col items-center text-center">
-                        <p className="text-[11px] font-semibold uppercase tracking-widest opacity-90 mb-1">
-                            {clientTitle} · {eventTitle}
-                        </p>
-                        <h2 className="text-2xl font-bold font-sans">{guest.name}</h2>
-                        <p className="text-sm opacity-90 mt-0.5">{guest.organization || 'Independent Delegate'}</p>
-                        <div className="mt-3">
-                            <span className="px-3 py-1 rounded-sm text-xs font-semibold bg-primary-foreground/15 border border-primary-foreground/30 text-primary-foreground">
-                                {guest.category || 'Peserta'}
-                            </span>
-                        </div>
+                {flash?.error && (
+                    <div className="p-3 text-xs rounded-md bg-destructive/10 text-destructive border border-destructive/20 flex items-center gap-2 text-left">
+                        <ShieldAlert className="h-4 w-4 shrink-0" />
+                        <span>{flash.error}</span>
                     </div>
+                )}
 
-                    <CardContent className="p-6 flex flex-col items-center text-center space-y-4">
-                        <div className="bg-white p-4 rounded-xl border border-border/80 shadow-xs inline-flex flex-col items-center">
-                            <div className="w-48 h-48 bg-white flex flex-col items-center justify-center border border-dashed border-gray-300 rounded-lg p-2">
-                                <QrCode className="w-36 h-36 text-black" />
-                                <p className="font-mono text-xs font-bold text-gray-900 tracking-wider mt-1">
-                                    {guest.passCode}
-                                </p>
-                            </div>
-                        </div>
+                {flash?.success && (
+                    <div className="p-3 text-xs rounded-md bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 flex items-center gap-2 text-left">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        <span>{flash.success}</span>
+                    </div>
+                )}
 
-                        <div className="space-y-1">
-                            <p className="text-xs text-muted-foreground">
-                                Referensi Pendaftaran: <span className="font-mono text-foreground font-semibold">{guest.reference || '-'}</span>
-                            </p>
-                            <p className="text-[11px] text-muted-foreground max-w-sm">
-                                {t('portal.securityNotice', 'Confidential Event Pass. QR code contains only a secure pass identifier. Never share in public groups.')}
-                            </p>
-                        </div>
-
-                        <div className="w-full pt-4 border-t border-border flex items-center justify-between text-xs">
-                            <span className="text-muted-foreground">Status Tiket:</span>
-                            {guest.isRevoked ? (
-                                <Badge variant="outline">Revoked / Non-Aktif</Badge>
-                            ) : (
-                                <Badge variant="primary" icon={<CheckCircle2 className="h-3 w-3" />}>
-                                    Terdaftar & Siap Masuk
-                                </Badge>
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
+                <PortalPassCard guest={guest} />
 
                 {/* RSVP Card */}
                 <Card className="p-5 border shadow-sm">
                     <CardHeader className="p-0 pb-3">
                         <CardTitle className="text-sm font-bold flex items-center justify-between">
                             <span>Konfirmasi Kehadiran (RSVP)</span>
-                            <Badge variant={guest.rsvpStatus === 'accepted' ? 'primary' : (guest.rsvpStatus === 'declined' ? 'outline' : 'secondary')}>
-                                {guest.rsvpStatus === 'accepted' ? 'Hadir' : (guest.rsvpStatus === 'declined' ? 'Tidak Hadir' : 'Menunggu Konfirmasi')}
+                            <Badge variant={isAttending ? 'primary' : (guest.rsvpStatus === 'declined' ? 'outline' : 'secondary')}>
+                                {isAttending ? 'Hadir' : (guest.rsvpStatus === 'declined' ? 'Tidak Hadir' : 'Menunggu Konfirmasi')}
                             </Badge>
                         </CardTitle>
                     </CardHeader>
@@ -178,7 +175,7 @@ export default function PortalIndex({ guest, isAuthenticated = false }: PortalIn
                     </p>
                     <div className="flex gap-2">
                         <Button
-                            variant={guest.rsvpStatus === 'accepted' ? 'default' : 'outline'}
+                            variant={isAttending ? 'default' : 'outline'}
                             size="sm"
                             className="flex-1 gap-1"
                             disabled={isSubmittingRsvp}
@@ -199,6 +196,67 @@ export default function PortalIndex({ guest, isAuthenticated = false }: PortalIn
                         </Button>
                     </div>
                 </Card>
+
+                {/* Sesi & Agenda Terdaftar */}
+                <Card className="p-5 border shadow-sm space-y-3">
+                    <CardHeader className="p-0 pb-1">
+                        <CardTitle className="text-sm font-bold flex items-center justify-between">
+                            <span className="flex items-center gap-1.5">
+                                <Calendar className="h-4 w-4 text-primary" />
+                                Agenda & Sesi Kegiatan
+                            </span>
+                            <Badge variant="outline">{enrolledActivities.length} Terdaftar</Badge>
+                        </CardTitle>
+                    </CardHeader>
+                    {enrolledActivities.length === 0 ? (
+                        <p className="text-xs text-muted-foreground py-2 border rounded-md border-dashed text-center">
+                            Belum ada jadwal sesi khusus yang ditugaskan ke tiket Anda.
+                        </p>
+                    ) : (
+                        <div className="space-y-2">
+                            {enrolledActivities.map((act) => (
+                                <div key={act.id} className="p-2.5 rounded-lg border bg-muted/30 text-xs space-y-1">
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-semibold text-foreground">{act.title}</span>
+                                        <Badge variant="secondary">{act.kind}</Badge>
+                                    </div>
+                                    <div className="flex items-center gap-3 text-muted-foreground text-[11px]">
+                                        <span>{act.timeRange}</span>
+                                        <span>•</span>
+                                        <span className="flex items-center gap-1">
+                                            <MapPin className="h-3 w-3" />
+                                            {act.venue}
+                                        </span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </Card>
+
+                {/* Informasi Fasilitas & Akomodasi (Jika ada) */}
+                {roomAssignment && (
+                    <Card className="p-5 border shadow-sm space-y-2">
+                        <CardHeader className="p-0 pb-1">
+                            <CardTitle className="text-sm font-bold flex items-center gap-1.5">
+                                <Building2 className="h-4 w-4 text-primary" />
+                                Informasi Kamar & Akomodasi
+                            </CardTitle>
+                        </CardHeader>
+                        <div className="p-3 rounded-lg border bg-muted/30 flex items-center justify-between text-xs">
+                            <div>
+                                <p className="font-semibold text-foreground">{roomAssignment.propertyName}</p>
+                                <p className="text-muted-foreground text-[11px]">
+                                    Check-in: {roomAssignment.checkinDate} | Check-out: {roomAssignment.checkoutDate}
+                                </p>
+                            </div>
+                            <div className="text-right">
+                                <span className="text-[10px] text-muted-foreground uppercase font-bold">Kamar</span>
+                                <p className="text-sm font-mono font-bold text-primary">{roomAssignment.roomNumber}</p>
+                            </div>
+                        </div>
+                    </Card>
+                )}
 
                 <div className="text-center pt-2">
                     <Button variant="ghost" size="sm" onClick={handleLogout} className="text-xs text-muted-foreground gap-1">

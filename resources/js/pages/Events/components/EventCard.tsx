@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +18,7 @@ import {
     Archive,
     Radio,
     Trash2,
+    FileText,
 } from 'lucide-react';
 
 interface EventCardProps {
@@ -25,9 +26,10 @@ interface EventCardProps {
     onEdit: (event: EventItem) => void;
     onDuplicate: (event: EventItem) => void;
     onDelete?: (event: EventItem) => void;
+    onManageForms?: (event: EventItem) => void;
 }
 
-export function EventCard({ event, onEdit, onDuplicate, onDelete }: EventCardProps) {
+export function EventCard({ event, onEdit, onDuplicate, onDelete, onManageForms }: EventCardProps) {
     const { t } = useTranslation();
 
     const statusBadge = () => {
@@ -147,6 +149,38 @@ export function EventCard({ event, onEdit, onDuplicate, onDelete }: EventCardPro
                             </span>
                         )}
                     </div>
+
+                    <div className="mt-2.5 pt-2 border-t border-border/40 flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] text-muted-foreground font-semibold">Publikasi:</span>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const isPub = ((event as any).publishedSections || []).includes('landing');
+                                router.post(`/events/${event.id}/publish`, { section: 'landing', state: !isPub }, { preserveScroll: true });
+                            }}
+                            className={`px-2 py-0.5 rounded text-[10px] font-medium border transition-colors ${
+                                ((event as any).publishedSections || []).includes('landing')
+                                    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                                    : 'bg-muted text-muted-foreground border-border hover:bg-secondary'
+                            }`}
+                        >
+                            Landing: {((event as any).publishedSections || []).includes('landing') ? 'ON' : 'OFF'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const isPub = ((event as any).publishedSections || []).includes('agenda');
+                                router.post(`/events/${event.id}/publish`, { section: 'agenda', state: !isPub }, { preserveScroll: true });
+                            }}
+                            className={`px-2 py-0.5 rounded text-[10px] font-medium border transition-colors ${
+                                ((event as any).publishedSections || []).includes('agenda')
+                                    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+                                    : 'bg-muted text-muted-foreground border-border hover:bg-secondary'
+                            }`}
+                        >
+                            Agenda: {((event as any).publishedSections || []).includes('agenda') ? 'ON' : 'OFF'}
+                        </button>
+                    </div>
                 </div>
             </CardHeader>
 
@@ -171,6 +205,18 @@ export function EventCard({ event, onEdit, onDuplicate, onDelete }: EventCardPro
                         <Settings className="h-3.5 w-3.5" />
                         Config
                     </Button>
+                    {onManageForms && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onManageForms(event)}
+                            className="h-9 sm:h-8 px-2.5 text-xs gap-1 flex-1 sm:flex-initial"
+                            title="Kelola Formulir Pendaftaran"
+                        >
+                            <FileText className="h-3.5 w-3.5" />
+                            Forms
+                        </Button>
+                    )}
                     {onDelete && event.participantCount === 0 && event.status === 'draft' && (
                         <Button
                             size="sm"

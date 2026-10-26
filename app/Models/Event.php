@@ -23,6 +23,8 @@ class Event extends Model
             'start_date' => 'datetime',
             'end_date' => 'datetime',
             'is_template' => 'boolean',
+            'published_at' => 'datetime',
+            'branding' => 'array',
         ];
     }
 
@@ -74,5 +76,10 @@ class Event extends Model
     public function transportRuns(): HasMany
     {
         return $this->hasMany(TransportRun::class);
+    }
+
+    public function registrationForms(): HasMany
+    {
+        return $this->hasMany(RegistrationForm::class);
     }
 }

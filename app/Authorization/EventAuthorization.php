@@ -41,6 +41,39 @@ class EventAuthorization
     }
 
     /**
+     * Determine if user has permission and specific resource scope (e.g. checkin_points).
+     */
+    public static function canAccessResource(User $user, Event $event, string $permission, string $resourceType, int $resourceId): bool
+    {
+        if (! self::can($user, $event, $permission)) {
+            return false;
+        }
+
+        $isSuperAdmin = StaffAssignment::where('user_id', $user->id)
+            ->whereHas('role', fn ($q) => $q->where('slug', 'super-admin'))
+            ->exists();
+
+        if ($isSuperAdmin) {
+            return true;
+        }
+
+        $assignment = StaffAssignment::where('user_id', $user->id)
+            ->where('event_id', $event->id)
+            ->first();
+
+        if (! $assignment || empty($assignment->resource_scope)) {
+            return true;
+        }
+
+        $permitted = $assignment->resource_scope[$resourceType] ?? null;
+        if ($permitted === null) {
+            return true;
+        }
+
+        return in_array($resourceId, (array) $permitted, true);
+    }
+
+    /**
      * Throws an AccessDeniedHttpException if the user lacks the permission.
      */
     public static function authorize(User $user, ?Event $event, string $permission): void

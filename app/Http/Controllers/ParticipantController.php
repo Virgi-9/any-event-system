@@ -6,10 +6,12 @@ namespace App\Http\Controllers;
 
 use App\Actions\Participants\GenerateParticipantPassAction;
 use App\Actions\Participants\IssueParticipantAccessTokenAction;
+use App\Authorization\EventAuthorization;
 use App\Enums\ApprovalStatus;
 use App\Enums\AttendanceStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\RsvpStatus;
+use App\Models\ActivityEnrollment;
 use App\Models\Client;
 use App\Models\Event;
 use App\Models\EventParticipant;
@@ -18,6 +20,7 @@ use App\Models\ParticipantCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -133,5 +136,75 @@ class ParticipantController extends Controller
             'url' => $result['url'],
             'token' => $result['token'],
         ]);
+    }
+
+    /**
+     * FR-P07: Cancel participation and safely revoke associated passes.
+     */
+    public function cancel(EventParticipant $eventParticipant, Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user) {
+            EventAuthorization::authorize($user, $eventParticipant->event, 'participants.manage');
+        }
+
+        DB::transaction(function () use ($eventParticipant) {
+            $eventParticipant->update([
+                'attendance_status' => AttendanceStatus::Cancelled,
+                'cancelled_at' => now(),
+            ]);
+
+            if ($eventParticipant->pass) {
+                $eventParticipant->pass->update([
+                    'is_revoked' => true,
+                    'revoked_at' => now(),
+                    'revoked_reason' => 'Participation cancelled by organizer',
+                ]);
+            }
+        });
+
+        return back()->with('success', 'Partisipasi peserta berhasil dibatalkan dan pass telah dinonaktifkan.');
+    }
+
+    /**
+     * FR-P06: Bulk assign participants to a category or activity.
+     */
+    public function bulkAssign(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'participant_ids' => 'required|array|min:1',
+            'participant_ids.*' => 'exists:event_participants,id',
+            'action' => 'required|string|in:category,activity',
+            'target_id' => 'required|integer',
+        ]);
+
+        $firstEp = EventParticipant::find($validated['participant_ids'][0]);
+        $user = $request->user();
+        if ($user && $firstEp) {
+            EventAuthorization::authorize($user, $firstEp->event, 'participants.manage');
+        }
+
+        DB::transaction(function () use ($validated) {
+            $ids = $validated['participant_ids'];
+            $targetId = (int) $validated['target_id'];
+
+            if ($validated['action'] === 'category') {
+                EventParticipant::whereIn('id', $ids)->update([
+                    'category_id' => $targetId,
+                ]);
+            } else {
+                foreach ($ids as $epId) {
+                    ActivityEnrollment::firstOrCreate([
+                        'activity_id' => $targetId,
+                        'event_participant_id' => $epId,
+                    ], [
+                        'enrolled_at' => now(),
+                        'status' => 'assigned',
+                    ]);
+                }
+            }
+        });
+
+        return back()->with('success', 'Operasi massal peserta berhasil diproses.');
     }
 }

@@ -14,6 +14,25 @@ class StaffAssignment extends Model
 
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return [
+            'resource_scope' => 'array',
+            'active' => 'boolean',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $assignment): void {
+            if (empty($assignment->scope_key)) {
+                $assignment->scope_key = $assignment->event_id
+                    ? "event:{$assignment->event_id}"
+                    : 'system';
+            }
+        });
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -18,11 +18,12 @@ import { SessionHybridConfig } from './SessionHybridConfig';
 interface SessionEditorModalProps {
     open: boolean;
     session: ActivityItem | null;
+    availableSpeakers?: { id: string; name: string; organization?: string }[];
     onClose: () => void;
     onSave: (session: ActivityItem) => void;
 }
 
-export function SessionEditorModal({ open, session, onClose, onSave }: SessionEditorModalProps) {
+export function SessionEditorModal({ open, session, availableSpeakers, onClose, onSave }: SessionEditorModalProps) {
     const { t } = useTranslation();
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
@@ -77,9 +78,10 @@ export function SessionEditorModal({ open, session, onClose, onSave }: SessionEd
         selectedSpeakerIds.includes('spk_01') && day === 1 && startTime === '11:00';
 
     const handleSave = () => {
-        const assignedSpeakers = mockAvailableSpeakers.filter((s) =>
-            selectedSpeakerIds.includes(s.id),
-        );
+        const pool = availableSpeakers && availableSpeakers.length > 0 ? availableSpeakers : mockAvailableSpeakers;
+        const assignedSpeakers = pool
+            .filter((s) => selectedSpeakerIds.includes(s.id))
+            .map((s) => ({ id: s.id, name: s.name, organization: s.organization || '' }));
 
         const savedSession: ActivityItem = {
             id: session ? session.id : `act_${Date.now()}`,
@@ -212,6 +214,7 @@ export function SessionEditorModal({ open, session, onClose, onSave }: SessionEd
                     selectedSpeakerIds={selectedSpeakerIds}
                     onToggleSpeaker={toggleSpeaker}
                     hasSpeakerOverlap={hasSpeakerOverlap}
+                    speakers={availableSpeakers}
                 />
 
                 <SessionHybridConfig

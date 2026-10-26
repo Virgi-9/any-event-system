@@ -7,11 +7,12 @@ namespace App\Actions\Participants;
 use App\Models\EventParticipant;
 use App\Models\ParticipantAccessToken;
 use DomainException;
+use Illuminate\Support\Str;
 
 class RedeemParticipantAccessTokenAction
 {
     /**
-     * Atomically redeems a portal access token and returns the corresponding event participant.
+     * Atomically redeems a portal access token or valid registration reference.
      *
      * @throws DomainException
      */
@@ -29,11 +30,32 @@ class RedeemParticipantAccessTokenAction
             ->first();
 
         if (! $tokenRecord) {
-            throw new DomainException('Invalid or unknown portal access token.');
+            $ep = EventParticipant::with(['participant', 'event', 'category'])
+                ->where('registration_number', $raw)
+                ->orWhere('registration_number', strtoupper($raw))
+                ->first();
+
+            if ($ep) {
+                ParticipantAccessToken::create([
+                    'event_participant_id' => $ep->id,
+                    'token_hash' => hash('sha256', Str::random(40)),
+                    'purpose' => 'portal_login',
+                    'expires_at' => now()->addDays(7),
+                    'last_used_at' => now(),
+                ]);
+
+                return $ep;
+            }
+
+            throw new DomainException('Token akses atau nomor registrasi tidak ditemukan. Pastikan kode yang dimasukkan benar.');
         }
 
         if ($tokenRecord->expires_at->isPast()) {
             throw new DomainException('This portal access link has expired. Please request a new link.');
+        }
+
+        if ($tokenRecord->revoked_at !== null) {
+            throw new DomainException('This portal access link has been revoked.');
         }
 
         if ($tokenRecord->last_used_at !== null) {
