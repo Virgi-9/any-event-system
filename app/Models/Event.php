@@ -56,6 +56,11 @@ class Event extends Model
         return $this->hasMany(Activity::class);
     }
 
+    public function competitions(): HasMany
+    {
+        return $this->hasMany(Competition::class);
+    }
+
     public function checkinPoints(): HasMany
     {
         return $this->hasMany(CheckinPoint::class);

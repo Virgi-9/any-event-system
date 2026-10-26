@@ -55,6 +55,12 @@ class Competition extends Model
         return $this->belongsTo(CompetitionPreset::class, 'preset_id');
     }
 
+    /** @return BelongsTo<Event, $this> */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
+    }
+
     /** @return HasMany<CompetitionOfficial, $this> */
     public function officials(): HasMany
     {
