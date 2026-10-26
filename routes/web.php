@@ -22,15 +22,19 @@ use Inertia\Inertia;
 
 // Public Routes
 Route::get('/', function () {
-    /** @var Event|null $event */
-    $event = Event::with(['activities' => function ($q) {
-        $q->orderBy('starts_at');
-    }, 'competitions' => function ($q) {
-        $q->whereIn('status', ['setup', 'live', 'completed']);
-    }])
-        ->whereIn('status', ['ready', 'live'])
-        ->latest('start_date')
-        ->first();
+    try {
+        /** @var Event|null $event */
+        $event = Event::with(['activities' => function ($q) {
+            $q->orderBy('starts_at');
+        }, 'competitions' => function ($q) {
+            $q->whereIn('status', ['setup', 'live', 'completed']);
+        }])
+            ->whereIn('status', ['ready', 'live'])
+            ->latest('start_date')
+            ->first();
+    } catch (Throwable) {
+        $event = null;
+    }
 
     if (! $event) {
         return Inertia::render('Public/Landing', ['event' => null]);
