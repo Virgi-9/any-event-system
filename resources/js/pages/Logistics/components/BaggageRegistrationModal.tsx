@@ -6,12 +6,14 @@ import { router } from '@inertiajs/react';
 import { ParticipantOption } from '../types';
 
 interface BaggageRegistrationModalProps {
+    eventId: string;
     open: boolean;
     onClose: () => void;
     participants: ParticipantOption[];
 }
 
 export const BaggageRegistrationModal: React.FC<BaggageRegistrationModalProps> = ({
+    eventId,
     open,
     onClose,
     participants,
@@ -26,7 +28,7 @@ export const BaggageRegistrationModal: React.FC<BaggageRegistrationModalProps> =
         if (!baggageParticipantId || !baggageTagCode.trim()) return;
 
         router.post(
-            '/logistics/baggage',
+            `/events/${eventId}/logistics/baggage`,
             {
                 event_participant_id: baggageParticipantId,
                 tag_code: baggageTagCode.trim(),

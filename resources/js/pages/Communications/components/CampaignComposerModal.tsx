@@ -4,12 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { FormField, Label } from '@/components/ui/FormField';
-import {
-    mockAudienceOptions,
-    mockTemplates,
-    AudienceCategory,
-    CampaignItem,
-} from '@/mock/communications';
+import { CampaignItem } from '@/mock/communications';
 import { useTranslation } from '@/lib/i18n';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { CampaignReviewStep } from './CampaignReviewStep';
@@ -18,40 +13,25 @@ interface CampaignComposerModalProps {
     open: boolean;
     onClose: () => void;
     onDispatch: (campaign: CampaignItem) => void;
+    audienceOptions: { id: string; label: string; totalCount: number; missingCount: number }[];
 }
 
 export function CampaignComposerModal({
     open,
     onClose,
     onDispatch,
+    audienceOptions,
 }: CampaignComposerModalProps) {
     const { t } = useTranslation();
     const [step, setStep] = useState<'compose' | 'review'>('compose');
     const [title, setTitle] = useState('');
     const [subject, setSubject] = useState('');
-    const [audience, setAudience] = useState<AudienceCategory>('all');
-    const [selectedTemplateId, setSelectedTemplateId] = useState('');
+    const [audience, setAudience] = useState('all');
     const [body, setBody] = useState('');
     const [isConfirmed, setIsConfirmed] = useState(false);
 
-    const activeAudience =
-        mockAudienceOptions.find((a) => a.id === audience) || mockAudienceOptions[0];
-
-    const handleTemplateSelect = (templateId: string) => {
-        setSelectedTemplateId(templateId);
-        const tpl = mockTemplates.find((t) => t.id === templateId);
-        if (tpl) {
-            setSubject(tpl.subject);
-            setBody(tpl.body);
-            if (!title) {
-                setTitle(tpl.title);
-            }
-        }
-    };
-
-    const insertVariable = (variable: string) => {
-        setBody((prev) => `${prev} ${variable} `);
-    };
+    const activeAudience = audienceOptions.find((item) => item.id === audience) ?? audienceOptions[0]
+        ?? { id: 'all', label: 'Semua peserta aktif', totalCount: 0, missingCount: 0 };
 
     const handleConfirmDispatch = () => {
         const newCampaign: CampaignItem = {
@@ -60,11 +40,11 @@ export function CampaignComposerModal({
             title: title || t('comm.untitledCampaign', 'Untitled Broadcast'),
             subject: subject || t('comm.untitledSubject', 'Important Event Update'),
             channel: 'email',
-            audience,
+            audience: 'all',
             audienceLabel: activeAudience.label,
             recipientCount: activeAudience.totalCount - activeAudience.missingCount,
             missingContactCount: activeAudience.missingCount,
-            status: 'queued',
+            status: 'draft',
             sentAt: null,
             createdBy: 'Current Operator',
             bodyContent: body,
@@ -110,9 +90,9 @@ export function CampaignComposerModal({
                                 id="camp-audience"
                                 className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 value={audience}
-                                onChange={(e) => setAudience(e.target.value as AudienceCategory)}
+                                onChange={(e) => setAudience(e.target.value)}
                             >
-                                {mockAudienceOptions.map((opt) => (
+                                {audienceOptions.map((opt) => (
                                     <option key={opt.id} value={opt.id}>
                                         {opt.label} ({opt.totalCount} recipients)
                                     </option>
@@ -120,22 +100,6 @@ export function CampaignComposerModal({
                             </select>
                         </FormField>
 
-                        <FormField>
-                            <Label htmlFor="camp-template">{t('comm.loadTemplateLabel', 'Preset Message Template')}</Label>
-                            <select
-                                id="camp-template"
-                                className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                value={selectedTemplateId}
-                                onChange={(e) => handleTemplateSelect(e.target.value)}
-                            >
-                                <option value="">-- {t('comm.customDraftOption', 'Custom Draft')} --</option>
-                                {mockTemplates.map((tpl) => (
-                                    <option key={tpl.id} value={tpl.id}>
-                                        {tpl.title}
-                                    </option>
-                                ))}
-                            </select>
-                        </FormField>
                     </div>
 
                     {activeAudience.missingCount > 0 && (
@@ -159,24 +123,7 @@ export function CampaignComposerModal({
                     </FormField>
 
                     <FormField>
-                        <div className="flex items-center justify-between pb-1">
-                            <Label htmlFor="camp-body">{t('comm.bodyLabel', 'Message Body')}</Label>
-                            <span className="text-xs text-muted-foreground">
-                                {t('comm.insertChips', 'Insert Dynamic Variable:')}
-                            </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5 mb-2">
-                            {['{{guest_name}}', '{{qr_pass_link}}', '{{event_name}}', '{{assigned_room}}', '{{category}}'].map((v) => (
-                                <button
-                                    key={v}
-                                    type="button"
-                                    onClick={() => insertVariable(v)}
-                                    className="font-mono text-xs px-2.5 py-1.5 sm:py-1 rounded-md bg-secondary text-secondary-foreground hover:bg-accent border border-border transition-colors select-none"
-                                >
-                                    {v}
-                                </button>
-                            ))}
-                        </div>
+                        <Label htmlFor="camp-body">{t('comm.bodyLabel', 'Message Body')}</Label>
                         <textarea
                             id="camp-body"
                             rows={6}

@@ -9,12 +9,14 @@ import { useTranslation } from '@/lib/i18n';
 import { KnockoutMatchItem } from '../types';
 
 interface RefereeSignOffModalProps {
+    eventId: string;
     open: boolean;
     onClose: () => void;
     confirmingMatch: KnockoutMatchItem | null;
 }
 
 export const RefereeSignOffModal: React.FC<RefereeSignOffModalProps> = ({
+    eventId,
     open,
     onClose,
     confirmingMatch,
@@ -23,19 +25,41 @@ export const RefereeSignOffModal: React.FC<RefereeSignOffModalProps> = ({
     const [reasonText, setReasonText] = useState(
         'Hasil pertandingan telah diverifikasi wasit lapangan dan ditandatangani kedua kapten tim.'
     );
+    const [specialResult, setSpecialResult] = useState('');
+    const [winnerEntryId, setWinnerEntryId] = useState('');
 
     useEffect(() => {
         if (confirmingMatch) {
             setReasonText('Hasil pertandingan telah diverifikasi wasit lapangan dan ditandatangani kedua kapten tim.');
+            setSpecialResult('');
+            setWinnerEntryId('');
         }
     }, [confirmingMatch]);
 
     const handleConfirmResult = () => {
         if (!confirmingMatch || !reasonText.trim()) return;
+        if (specialResult) {
+            const needsWinner = ['walkover', 'withdrawal', 'disqualification'].includes(specialResult);
+            if (needsWinner && !winnerEntryId) return;
+            router.post(
+                `/events/${eventId}/competitions/matches/${confirmingMatch.id}/special-result`,
+                {
+                    expected_version: confirmingMatch.version,
+                    exception_type: specialResult,
+                    reason: reasonText.trim(),
+                    winner_entry_id: needsWinner ? Number(winnerEntryId) : null,
+                },
+                { preserveScroll: true, onSuccess: onClose },
+            );
+
+            return;
+        }
+        if (!confirmingMatch.submissionId || confirmingMatch.submissionStatus !== 'submitted') return;
         router.post(
-            `/competitions/matches/${confirmingMatch.id}/confirm`,
+            `/events/${eventId}/competitions/matches/${confirmingMatch.id}/submissions/${confirmingMatch.submissionId}/confirm`,
             {
-                reason: reasonText.trim(),
+                expected_version: confirmingMatch.version,
+                reason: confirmingMatch.isConfirmed ? reasonText.trim() : null,
             },
             {
                 preserveScroll: true,
@@ -61,9 +85,32 @@ export const RefereeSignOffModal: React.FC<RefereeSignOffModalProps> = ({
                 <div className="p-3 rounded-lg border border-primary/20 bg-primary/5 text-xs text-foreground space-y-1">
                     <p className="font-semibold">Aturan Pengesahan (Domain 06 PRD):</p>
                     <p className="text-muted-foreground">
-                        Pengesahan ini mengunci skor pertandingan secara permanen di database transaksi, memajukan tim pemenang ke babak berikutnya, dan memperbarui klasemen.
+                        Pengesahan mencatat revisi resmi. Koreksi setelahnya membutuhkan alasan dan dapat tertahan bila pertandingan turunan sudah dimulai.
                     </p>
                 </div>
+
+                <FormField>
+                    <Label>Jenis hasil</Label>
+                    <select value={specialResult} onChange={(event) => setSpecialResult(event.target.value)} className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm">
+                        <option value="">Hasil skor biasa</option>
+                        <option value="walkover">Walkover</option>
+                        <option value="withdrawal">Mengundurkan diri</option>
+                        <option value="disqualification">Diskualifikasi</option>
+                        <option value="postponed">Ditunda</option>
+                        <option value="abandoned">Dihentikan</option>
+                    </select>
+                </FormField>
+
+                {['walkover', 'withdrawal', 'disqualification'].includes(specialResult) && (
+                    <FormField>
+                        <Label required>Pemenang</Label>
+                        <select required value={winnerEntryId} onChange={(event) => setWinnerEntryId(event.target.value)} className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm">
+                            <option value="">Pilih pemenang</option>
+                            {confirmingMatch?.entryAId && <option value={confirmingMatch.entryAId}>{confirmingMatch.teamA}</option>}
+                            {confirmingMatch?.entryBId && <option value={confirmingMatch.entryBId}>{confirmingMatch.teamB}</option>}
+                        </select>
+                    </FormField>
+                )}
 
                 <FormField>
                     <Label required>Catatan Verifikasi & Berita Acara Wasit</Label>
@@ -78,9 +125,9 @@ export const RefereeSignOffModal: React.FC<RefereeSignOffModalProps> = ({
                     <Button variant="ghost" onClick={onClose}>
                         {t('action.cancel', 'Batal')}
                     </Button>
-                    <Button variant="default" onClick={handleConfirmResult}>
+                    <Button variant="default" onClick={handleConfirmResult} disabled={!specialResult && confirmingMatch?.submissionStatus !== 'submitted'}>
                         <FileCheck className="mr-2 h-4 w-4" />
-                        Sahkan Hasil Resmi
+                        {specialResult ? 'Catat Hasil Khusus' : 'Sahkan Hasil Resmi'}
                     </Button>
                 </div>
             </div>

@@ -27,7 +27,6 @@ class ApproveCampaignAction
             if (! DB::table('staff_assignments')
                 ->where('event_id', $lockedCampaign->event_id)
                 ->where('user_id', $approverUserId)
-                ->where('active', true)
                 ->exists()) {
                 throw ValidationException::withMessages(['actor' => 'The approver is not assigned to this event.']);
             }

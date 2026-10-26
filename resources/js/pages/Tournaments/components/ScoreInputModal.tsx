@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Dialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -8,108 +8,87 @@ import { KnockoutMatchItem } from '../types';
 interface ScoreInputModalProps {
     open: boolean;
     onClose: () => void;
+    eventId: string;
     editingMatch: KnockoutMatchItem | null;
 }
 
-export const ScoreInputModal: React.FC<ScoreInputModalProps> = ({
-    open,
-    onClose,
-    editingMatch,
-}) => {
-    const [scoreA, setScoreA] = useState(0);
-    const [scoreB, setScoreB] = useState(0);
-    const [matchStatus, setMatchStatus] = useState<'scheduled' | 'live' | 'final'>('live');
+export function ScoreInputModal({ open, onClose, eventId, editingMatch }: ScoreInputModalProps) {
+    const [values, setValues] = useState<Record<string, number>>({});
+    const [selectedGames, setSelectedGames] = useState<number[]>([]);
 
     useEffect(() => {
-        if (editingMatch) {
-            setScoreA(editingMatch.scoreA);
-            setScoreB(editingMatch.scoreB);
-            setMatchStatus(
-                editingMatch.status === 'confirmed'
-                    ? 'final'
-                    : editingMatch.status === 'live'
-                    ? 'live'
-                    : 'live'
-            );
-        }
+        if (!editingMatch) return;
+        setSelectedGames(editingMatch.games.length ? [editingMatch.games[0].id] : []);
+        setValues({});
     }, [editingMatch]);
 
-    const handleSaveScore = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!editingMatch) return;
-        router.post(
-            `/competitions/matches/${editingMatch.id}/score`,
-            {
-                score_a: scoreA,
-                score_b: scoreB,
-                status: matchStatus,
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    onClose();
-                },
-            }
+    const key = (gameId: number, entryId: number, metric: string) => `${gameId}:${entryId}:${metric}`;
+
+    const handleSave = (event: React.FormEvent) => {
+        event.preventDefault();
+        if (!editingMatch?.entryAId || !editingMatch.entryBId) return;
+        const lines = selectedGames.flatMap((gameId) =>
+            [editingMatch.entryAId!, editingMatch.entryBId!].map((entryId) => ({
+                game_id: gameId,
+                entry_id: entryId,
+                metrics: Object.fromEntries(editingMatch.metricNames.map((metric) => [metric, values[key(gameId, entryId, metric)] ?? 0])),
+            })),
         );
+        router.post(`/events/${eventId}/competitions/matches/${editingMatch.id}/draft`, {
+            expected_version: editingMatch.version,
+            lines,
+        }, { preserveScroll: true, onSuccess: onClose });
+    };
+
+    const handleSubmit = () => {
+        if (!editingMatch?.submissionId) return;
+        router.post(`/events/${eventId}/competitions/matches/${editingMatch.id}/submissions/${editingMatch.submissionId}/submit`, {
+            expected_version: editingMatch.version,
+        }, { preserveScroll: true, onSuccess: onClose });
     };
 
     return (
-        <Dialog
-            open={open}
-            onClose={onClose}
-            title="Input Skor Pertandingan"
-            description={editingMatch ? `${editingMatch.reference}: ${editingMatch.teamA} vs ${editingMatch.teamB}` : ''}
-        >
+        <Dialog open={open} onClose={onClose} title="Draft hasil pertandingan"
+            description={editingMatch ? `${editingMatch.reference}: ${editingMatch.teamA} vs ${editingMatch.teamB}` : ''}>
             {editingMatch && (
-                <form onSubmit={handleSaveScore} className="space-y-4 pt-2">
-                    <div className="grid grid-cols-2 gap-3 items-center">
-                        <div className="space-y-1 p-3 rounded-lg border bg-card text-center">
-                            <p className="font-semibold text-xs truncate mb-1">{editingMatch.teamA}</p>
-                            <Input
-                                type="number"
-                                min="0"
-                                value={scoreA}
-                                onChange={(e) => setScoreA(parseInt(e.target.value) || 0)}
-                                className="text-center font-mono text-lg font-bold h-11"
-                                required
-                            />
+                <form onSubmit={handleSave} className="space-y-4 pt-2">
+                    {editingMatch.games.map((game) => (
+                        <div key={game.id} className="space-y-2 rounded-lg border p-3">
+                            <label className="flex items-center gap-2 text-sm font-semibold">
+                                <input type="checkbox" checked={selectedGames.includes(game.id)}
+                                    onChange={(event) => setSelectedGames((current) => event.target.checked
+                                        ? [...current, game.id] : current.filter((id) => id !== game.id))} />
+                                Game {game.sequence}
+                            </label>
+                            {selectedGames.includes(game.id) && [
+                                { id: editingMatch.entryAId, name: editingMatch.teamA },
+                                { id: editingMatch.entryBId, name: editingMatch.teamB },
+                            ].map((entry) => entry.id && (
+                                <div key={entry.id} className="space-y-1">
+                                    <p className="text-xs font-medium">{entry.name}</p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {editingMatch.metricNames.map((metric) => (
+                                            <label key={metric} className="text-xs">
+                                                {metric}
+                                                <Input type="number" min="0" value={values[key(game.id, entry.id!, metric)] ?? 0}
+                                                    onChange={(event) => setValues((current) => ({ ...current, [key(game.id, entry.id!, metric)]: Number(event.target.value) }))}
+                                                    required />
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
                         </div>
-                        <div className="space-y-1 p-3 rounded-lg border bg-card text-center">
-                            <p className="font-semibold text-xs truncate mb-1">{editingMatch.teamB}</p>
-                            <Input
-                                type="number"
-                                min="0"
-                                value={scoreB}
-                                onChange={(e) => setScoreB(parseInt(e.target.value) || 0)}
-                                className="text-center font-mono text-lg font-bold h-11"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div className="space-y-1">
-                        <label className="text-xs font-semibold text-foreground">Status Pertandingan</label>
-                        <select
-                            value={matchStatus}
-                            onChange={(e) => setMatchStatus(e.target.value as any)}
-                            className="w-full h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground"
-                        >
-                            <option value="live">Live (Sedang Berlangsung)</option>
-                            <option value="final">Final (Pertandingan Usai: Siap Disahkan)</option>
-                            <option value="scheduled">Scheduled (Belum Mulai)</option>
-                        </select>
-                    </div>
-
-                    <div className="flex justify-end gap-2 pt-2 border-t border-border">
-                        <Button type="button" variant="outline" onClick={onClose}>
-                            Batal
-                        </Button>
-                        <Button type="submit" variant="default">
-                            Simpan Skor
-                        </Button>
+                    ))}
+                    <div className="flex justify-end gap-2 border-t pt-3">
+                        <Button type="button" variant="outline" onClick={onClose}>Batal</Button>
+                        <Button type="submit" disabled={selectedGames.length === 0 || editingMatch.metricNames.length === 0}>Simpan Draft</Button>
+                        {editingMatch.submissionStatus === 'draft' && (
+                            <Button type="button" onClick={handleSubmit}>Ajukan Hasil</Button>
+                        )}
                     </div>
                 </form>
             )}
         </Dialog>
     );
-};
+}

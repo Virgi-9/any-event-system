@@ -4,224 +4,216 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\Competitions\SeedAascTournamentDataAction;
-use App\Enums\MatchStatus;
-use App\Enums\ResultSubmissionStatus;
+use App\Actions\Competitions\ConfirmMatchResultAction;
+use App\Actions\Competitions\GenerateStageFixturesAction;
+use App\Actions\Competitions\RecordSpecialMatchResultAction;
+use App\Actions\Competitions\SaveMatchResultDraftAction;
+use App\Actions\Competitions\ScheduleCompetitionMatchAction;
+use App\Actions\Competitions\SubmitMatchResultAction;
+use App\Actions\Standings\PublishStandingSnapshotAction;
 use App\Models\Competition;
-use App\Models\CompetitionEntry;
 use App\Models\CompetitionMatch;
+use App\Models\CompetitionStage;
 use App\Models\Event;
-use App\Models\MatchGame;
-use App\Models\MatchResultConfirmation;
-use App\Models\MatchSlot;
-use App\Models\ResultLine;
 use App\Models\ResultSubmission;
-use App\Models\User;
+use App\Models\StandingSnapshot;
+use App\Support\EventDomainAccess;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CompetitionController extends Controller
 {
-    public function index(Request $request): Response
+    public function selectEvent(Request $request, EventDomainAccess $access): Response
     {
-        $event = Event::where('status', 'live')->latest()->first() ?? Event::latest()->first();
+        return Inertia::render('Tournaments/Index', [
+            'event' => null,
+            'availableEvents' => $access->availableEvents($request->user(), 'competition'),
+            'availableCategories' => [],
+            'knockoutMatches' => [],
+            'roundRobinStandings' => [],
+            'lobbyLeaderboard' => [],
+        ]);
+    }
 
-        if (! $event) {
-            return Inertia::render('Tournaments/Index', [
-                'event' => null,
-                'competition' => null,
-                'knockoutMatches' => [],
-            ]);
-        }
+    public function index(Request $request, Event $event, EventDomainAccess $access): Response
+    {
+        $access->authorize($request, $event, 'competition');
+        $competitions = Competition::query()->where('event_id', $event->getKey())->orderBy('name')->get();
+        $competition = $competitions->firstWhere('id', (int) $request->query('competition')) ?? $competitions->first();
+        $matches = $competition === null ? collect() : CompetitionMatch::query()
+            ->with(['stage.competition', 'slots.entry', 'games', 'resultSubmissions.lines', 'resultConfirmations'])
+            ->whereHas('stage', fn ($query) => $query->where('competition_id', $competition->getKey()))
+            ->orderBy('round_number')->orderBy('id')->get();
 
-        if (Competition::where('event_id', $event->id)->count() < 2) {
-            (new SeedAascTournamentDataAction)->execute($event);
-        }
-
-        $selectedCategory = $request->query('category', 'basket');
-        $competition = Competition::where('event_id', $event->id)
-            ->where('game_label', $selectedCategory === 'badminton' ? 'Badminton Ganda Putra' : 'Basket Putra')
-            ->first() ?? Competition::where('event_id', $event->id)->first();
-
-        $matches = CompetitionMatch::with(['stage', 'slots.entry.team', 'games', 'resultConfirmations'])
-            ->whereHas('stage', fn ($q) => $q->where('competition_id', $competition->id))
-            ->orderBy('round_number')
-            ->orderBy('id')
-            ->get();
-
-        $formattedMatches = $matches->map(function ($m) use ($selectedCategory) {
-            $slot1 = $m->slots->firstWhere('slot_number', 1);
-            $slot2 = $m->slots->firstWhere('slot_number', 2);
-            $conf = $m->resultConfirmations->first();
-
-            $game = $m->games->first();
-            $score1 = 0;
-            $score2 = 0;
-            if ($game) {
-                $sub = ResultSubmission::where('match_id', $m->id)->latest('revision')->first();
-                if ($sub) {
-                    $l1 = ResultLine::where('submission_id', $sub->id)->where('entry_id', $slot1?->entry_id)->first();
-                    $l2 = ResultLine::where('submission_id', $sub->id)->where('entry_id', $slot2?->entry_id)->first();
-                    $score1 = (int) ($l1->points ?? 0);
-                    $score2 = (int) ($l2->points ?? 0);
-                }
-            }
-
-            $roundTitle = match ($m->reference) {
-                'P34-01' => 'Perebutan Juara 3 & 4',
-                'FNL-01' => 'Grand Finals',
-                default => 'Semifinals',
-            };
+        $formattedMatches = $matches->map(function (CompetitionMatch $match): array {
+            $slots = $match->slots->sortBy('slot_number')->values();
+            $confirmation = $match->resultConfirmations->first(fn ($item) => $item->superseded_at === null);
+            $submission = $confirmation === null
+                ? $match->resultSubmissions->sortByDesc('revision')->first()
+                : $match->resultSubmissions->firstWhere('id', $confirmation->submission_id);
+            $game = $match->games->sortBy('sequence')->first();
+            $lines = $submission?->lines->where('game_id', $game?->id) ?? collect();
+            $first = $slots->get(0);
+            $second = $slots->get(1);
+            $metricNames = array_keys($match->stage->competition->configuration_snapshot['metrics'] ?? []);
+            $displayMetric = $metricNames[0] ?? null;
 
             return [
-                'id' => (string) $m->id,
-                'reference' => $m->reference,
-                'stageSequence' => $m->round_number,
-                'roundName' => $roundTitle,
-                'teamA' => $slot1?->entry?->display_name ?? 'TBD',
-                'teamB' => $slot2?->entry?->display_name ?? 'TBD',
-                'scoreA' => $score1,
-                'scoreB' => $score2,
-                'status' => $conf ? 'confirmed' : ($m->status === MatchStatus::InProgress ? 'live' : 'scheduled'),
-                'isConfirmed' => (bool) $conf,
-                'refereeReason' => $conf?->reason,
-                'court' => $selectedCategory === 'badminton' ? 'Court Badminton Utama' : 'Lapangan Basket Court 1',
-                'time' => $m->starts_at?->format('H:i').' WIB' ?? '14:00 WIB',
+                'id' => (string) $match->getKey(),
+                'reference' => $match->reference,
+                'stageSequence' => $match->round_number,
+                'roundName' => $match->stage->name,
+                'teamA' => $first?->entry?->display_name ?? 'TBD',
+                'teamB' => $second?->entry?->display_name ?? 'TBD',
+                'entryAId' => $first?->entry_id,
+                'entryBId' => $second?->entry_id,
+                'gameId' => $game?->id,
+                'games' => $match->games->sortBy('sequence')->map(fn ($item) => ['id' => $item->id, 'sequence' => $item->sequence])->values()->all(),
+                'version' => $match->version,
+                'submissionId' => $submission?->id,
+                'submissionStatus' => $submission?->status?->value,
+                'metricNames' => $metricNames,
+                'scoreA' => (int) ($displayMetric === null ? 0 : ($lines->firstWhere('entry_id', $first?->entry_id)?->metrics[$displayMetric] ?? 0)),
+                'scoreB' => (int) ($displayMetric === null ? 0 : ($lines->firstWhere('entry_id', $second?->entry_id)?->metrics[$displayMetric] ?? 0)),
+                'status' => $confirmation ? 'confirmed' : ($match->status->value === 'in_progress' ? 'live' : 'scheduled'),
+                'isConfirmed' => $confirmation !== null,
+                'refereeReason' => $confirmation?->reason,
+                'court' => '',
+                'time' => $match->starts_at?->format('H:i') ?? '',
             ];
-        });
+        })->all();
 
-        $teamNames = CompetitionEntry::where('competition_id', $competition->id)
-            ->orderBy('seed')
-            ->pluck('display_name')
-            ->all() ?: ['TIM BASKET BLUE', 'TIM BASKET TOSCA', 'TIM BASKET GREEN', 'TIM BASKET ORANGE'];
-
-        $roundRobinStandings = array_map(fn ($name, $idx) => [
-            'rank' => $idx + 1,
-            'team' => $name,
-            'played' => 3,
-            'won' => max(0, 3 - $idx),
-            'drawn' => 0,
-            'lost' => $idx,
-            'points' => max(0, 3 - $idx) * 3,
-            'tiebreakerValue' => '+'.(max(0, 3 - $idx) * 8).' Net Points',
-        ], $teamNames, array_keys($teamNames));
-
-        $lobbyLeaderboard = array_map(fn ($name, $idx) => [
-            'rank' => $idx + 1,
-            'team' => $name,
-            'matchesPlayed' => 3,
-            'placementPoints' => 45 - ($idx * 7),
-            'eliminations' => 30 - ($idx * 4),
-            'eliminationPoints' => 30 - ($idx * 4),
-            'totalPoints' => 75 - ($idx * 11),
-        ], $teamNames, array_keys($teamNames));
+        $snapshots = $competition === null ? collect() : StandingSnapshot::query()
+            ->with('rows.entry')->whereHas('stage', fn ($query) => $query->where('competition_id', $competition->getKey()))
+            ->where('scope_key', 'stage')->orderByDesc('generation')->get()->unique('stage_id');
+        $standings = $snapshots->flatMap(fn (StandingSnapshot $snapshot) => $snapshot->rows)->sortBy('rank')->values();
+        $imports = $competition === null ? collect() : DB::table('competition_roster_import_batches')
+            ->where('competition_id', $competition->getKey())->orderByDesc('id')->limit(10)->get();
 
         return Inertia::render('Tournaments/Index', [
-            'event' => ['id' => (string) $event->id, 'name' => $event->name],
-            'competition' => [
-                'id' => (string) $competition->id,
-                'name' => $competition->name,
-                'category' => $competition->game_label,
-            ],
-            'availableCategories' => [
-                ['key' => 'basket', 'label' => 'Basket Putra (AASC 2026)'],
-                ['key' => 'badminton', 'label' => 'Badminton Ganda Putra (AASC 2026)'],
-            ],
-            'selectedCategory' => $selectedCategory === 'badminton' ? 'badminton' : 'basket',
+            'event' => ['id' => (string) $event->getKey(), 'name' => $event->name],
+            'competition' => $competition ? ['id' => (string) $competition->getKey(), 'name' => $competition->name, 'category' => $competition->game_label] : null,
+            'availableCategories' => $competitions->map(fn (Competition $item) => ['key' => (string) $item->getKey(), 'label' => $item->name])->all(),
+            'selectedCategory' => (string) ($competition?->getKey() ?? ''),
             'knockoutMatches' => $formattedMatches,
-            'roundRobinStandings' => $roundRobinStandings,
-            'lobbyLeaderboard' => $lobbyLeaderboard,
+            'roundRobinStandings' => $standings->map(fn ($row) => [
+                'rank' => $row->rank,
+                'team' => $row->entry?->display_name ?? 'TBD',
+                'played' => (int) ($row->metrics['played'] ?? 0),
+                'won' => (int) ($row->metrics['won'] ?? 0),
+                'drawn' => (int) ($row->metrics['drawn'] ?? 0),
+                'lost' => (int) ($row->metrics['lost'] ?? 0),
+                'points' => (float) $row->points,
+                'tiebreakerValue' => json_encode($row->tiebreak_values ?? [], JSON_UNESCAPED_UNICODE),
+            ])->all(),
+            'lobbyLeaderboard' => [],
+            'rosterImports' => $imports->map(fn ($batch) => [
+                'id' => $batch->id, 'fileName' => $batch->file_name, 'status' => $batch->status,
+                'headers' => json_decode($batch->headers ?? '[]', true),
+                'validRows' => $batch->valid_rows, 'invalidRows' => $batch->invalid_rows,
+                'rows' => DB::table('competition_roster_import_rows')->where('batch_id', $batch->id)
+                    ->orderBy('row_number')->limit(50)->get()->map(fn ($row) => [
+                        'rowNumber' => $row->row_number, 'status' => $row->status,
+                        'parsed' => json_decode($row->parsed_data ?? 'null', true),
+                        'errors' => json_decode($row->errors ?? '[]', true),
+                    ])->all(),
+            ])->all(),
         ]);
     }
 
-    public function updateScore(Request $request, CompetitionMatch $match): RedirectResponse
+    public function draft(Request $request, Event $event, CompetitionMatch $match, EventDomainAccess $access, SaveMatchResultDraftAction $action): RedirectResponse
     {
-        $validated = $request->validate([
-            'score_a' => 'required|integer|min:0',
-            'score_b' => 'required|integer|min:0',
-            'status' => 'required|string',
+        $access->authorize($request, $event, 'competition');
+        $this->assertMatchEvent($match, $event);
+        $data = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:0'],
+            'lines' => ['required', 'array', 'min:2'],
+            'lines.*.game_id' => ['required', 'integer'],
+            'lines.*.entry_id' => ['required', 'integer'],
+            'lines.*.metrics' => ['required', 'array'],
         ]);
+        $action->execute($match, $data['expected_version'], $data['lines'], $request->user()->getKey());
 
-        $matchStatus = match ($validated['status']) {
-            'live', 'in_progress' => MatchStatus::InProgress,
-            'final', 'completed' => MatchStatus::Completed,
-            default => MatchStatus::Ready,
-        };
-
-        $match->update([
-            'status' => $matchStatus,
-            'version' => $match->version + 1,
-        ]);
-
-        $game = MatchGame::firstOrCreate(
-            ['match_id' => $match->id, 'sequence' => 1],
-            ['status' => MatchStatus::Completed, 'label' => 'Game 1']
-        );
-
-        $sub = ResultSubmission::firstOrCreate(
-            ['match_id' => $match->id, 'revision' => 1],
-            ['status' => ResultSubmissionStatus::Submitted, 'configuration_version' => 1]
-        );
-
-        $slots = $match->slots()->orderBy('slot_number')->get();
-        if ($slots->count() >= 2) {
-            ResultLine::updateOrCreate(
-                ['submission_id' => $sub->id, 'game_id' => $game->id, 'entry_id' => $slots[0]->entry_id],
-                ['points' => $validated['score_a'], 'outcome' => $validated['score_a'] > $validated['score_b'] ? 'win' : 'loss', 'metrics' => []]
-            );
-            ResultLine::updateOrCreate(
-                ['submission_id' => $sub->id, 'game_id' => $game->id, 'entry_id' => $slots[1]->entry_id],
-                ['points' => $validated['score_b'], 'outcome' => $validated['score_b'] > $validated['score_a'] ? 'win' : 'loss', 'metrics' => []]
-            );
-        }
-
-        return back()->with('success', 'Skor pertandingan berhasil diperbarui.');
+        return back()->with('success', 'Draft hasil disimpan.');
     }
 
-    public function confirmResult(Request $request, CompetitionMatch $match): RedirectResponse
+    public function submit(Request $request, Event $event, CompetitionMatch $match, ResultSubmission $submission, EventDomainAccess $access, SubmitMatchResultAction $action): RedirectResponse
     {
-        $validated = $request->validate([
-            'reason' => 'required|string|max:500',
-        ]);
+        $access->authorize($request, $event, 'competition');
+        $this->assertMatchEvent($match, $event);
+        $data = $request->validate(['expected_version' => ['required', 'integer', 'min:0']]);
+        $action->execute($match, $submission, $data['expected_version'], $request->user()->getKey());
 
-        $user = $request->user() ?? User::first();
-        $sub = ResultSubmission::firstOrCreate(
-            ['match_id' => $match->id, 'revision' => 1],
-            ['status' => ResultSubmissionStatus::Submitted, 'configuration_version' => 1]
-        );
-
-        MatchResultConfirmation::firstOrCreate(
-            ['match_id' => $match->id, 'submission_id' => $sub->id],
-            ['confirmed_by' => $user->id, 'reason' => $validated['reason'], 'confirmed_at' => now()]
-        );
-
-        $match->update(['status' => MatchStatus::Completed]);
-
-        if ($match->round_number === 1) {
-            $this->advanceToFinals($match, $sub);
-        }
-
-        return back()->with('success', 'Hasil pertandingan resmi disahkan oleh wasit.');
+        return back()->with('success', 'Hasil diajukan untuk pengesahan.');
     }
 
-    private function advanceToFinals(CompetitionMatch $sfMatch, ResultSubmission $sub): void
+    public function confirm(Request $request, Event $event, CompetitionMatch $match, ResultSubmission $submission, EventDomainAccess $access, ConfirmMatchResultAction $action): RedirectResponse
     {
-        $winningLine = ResultLine::where('submission_id', $sub->id)->where('outcome', 'win')->first();
-        if (! $winningLine) {
-            return;
-        }
+        $access->authorize($request, $event, 'competition');
+        $this->assertMatchEvent($match, $event);
+        $data = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:0'],
+            'reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $action->execute($match, $submission, $request->user()->getKey(), $data['expected_version'], $data['reason'] ?? null);
 
-        $finalMatch = CompetitionMatch::where('stage_id', $sfMatch->stage_id)->where('round_number', 2)->first();
-        if (! $finalMatch) {
-            return;
-        }
+        return back()->with('success', 'Hasil resmi disahkan.');
+    }
 
-        $targetSlotNumber = $sfMatch->reference === 'SMF-01' || $sfMatch->reference === 'SF-01' ? 1 : 2;
-        MatchSlot::updateOrCreate(
-            ['match_id' => $finalMatch->id, 'slot_number' => $targetSlotNumber],
-            ['entry_id' => $winningLine->entry_id, 'is_bye' => false]
-        );
+    public function specialResult(Request $request, Event $event, CompetitionMatch $match, EventDomainAccess $access, RecordSpecialMatchResultAction $action): RedirectResponse
+    {
+        $access->authorize($request, $event, 'competition');
+        $this->assertMatchEvent($match, $event);
+        $data = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:0'],
+            'exception_type' => ['required', 'string'],
+            'reason' => ['required', 'string', 'max:1000'],
+            'winner_entry_id' => ['nullable', 'integer'],
+        ]);
+        $action->execute($match, $request->user()->getKey(), $data['expected_version'], $data['exception_type'], $data['reason'], $data['winner_entry_id'] ?? null);
+
+        return back()->with('success', 'Hasil khusus dicatat tanpa skor buatan.');
+    }
+
+    public function generateFixtures(Request $request, Event $event, CompetitionStage $stage, EventDomainAccess $access, GenerateStageFixturesAction $action): RedirectResponse
+    {
+        $access->authorize($request, $event, 'competition');
+        abort_unless($stage->competition()->where('event_id', $event->getKey())->exists(), 404);
+        $action->execute($stage);
+
+        return back()->with('success', 'Bagan pertandingan dibuat.');
+    }
+
+    public function publishStandings(Request $request, Event $event, StandingSnapshot $snapshot, EventDomainAccess $access, PublishStandingSnapshotAction $action): RedirectResponse
+    {
+        $access->authorize($request, $event, 'competition');
+        abort_unless($snapshot->stage()->whereHas('competition', fn ($query) => $query->where('event_id', $event->getKey()))->exists(), 404);
+        $action->execute($snapshot);
+
+        return back()->with('success', 'Klasemen dipublikasikan.');
+    }
+
+    public function schedule(Request $request, Event $event, CompetitionMatch $match, EventDomainAccess $access, ScheduleCompetitionMatchAction $action): RedirectResponse
+    {
+        $access->authorize($request, $event, 'competition');
+        $this->assertMatchEvent($match, $event);
+        $data = $request->validate([
+            'starts_at' => ['required', 'date'],
+            'ends_at' => ['required', 'date', 'after:starts_at'],
+            'venue_id' => ['nullable', 'integer'],
+            'minimum_rest_minutes' => ['nullable', 'integer', 'min:0'],
+        ]);
+        $action->execute($match, CarbonImmutable::parse($data['starts_at']), CarbonImmutable::parse($data['ends_at']), $data['venue_id'] ?? null, $data['minimum_rest_minutes'] ?? 0);
+
+        return back()->with('success', 'Jadwal pertandingan disimpan.');
+    }
+
+    private function assertMatchEvent(CompetitionMatch $match, Event $event): void
+    {
+        abort_unless($match->stage()->whereHas('competition', fn ($query) => $query->where('event_id', $event->getKey()))->exists(), 404);
     }
 }

@@ -110,21 +110,9 @@ export function CampaignReviewStep({
                             : ''
                     }`}
                 >
-                    <div className="text-xs text-muted-foreground mb-3 pb-2 border-b border-border">
-                        <div>
-                            <strong className="text-foreground">To:</strong> Budi Santoso &lt;budi.santoso@example.com&gt;
-                        </div>
-                        <div>
-                            <strong className="text-foreground">From:</strong> EMS Adaro-Alamtri Operations &lt;noreply@adaro-alamtri.id&gt;
-                        </div>
-                    </div>
+                    <div className="text-xs text-muted-foreground mb-3 pb-2 border-b border-border">Preview isi pesan. Daftar penerima dihitung saat persetujuan.</div>
                     <div className="text-sm text-foreground whitespace-pre-wrap leading-relaxed font-sans">
-                        {body
-                            .replace(/{{guest_name}}/g, 'Budi Santoso')
-                            .replace(/{{event_name}}/g, 'Event Management System Adaro-Alamtri')
-                            .replace(/{{qr_pass_link}}/g, 'https://event.id/pass/EP-GUEST-1001')
-                            .replace(/{{assigned_room}}/g, 'Room 402, Tower B')
-                            .replace(/{{category}}/g, 'Speaker')}
+                        {body}
                     </div>
                 </div>
             </div>
@@ -139,13 +127,10 @@ export function CampaignReviewStep({
                     />
                     <div className="text-xs text-foreground">
                         <span className="font-medium block">
-                            {t('comm.confirmGateTitle', 'Authorize Asynchronous Dispatch')}
+                            Simpan draft kampanye
                         </span>
                         <span className="text-muted-foreground block mt-0.5 leading-normal">
-                            {t(
-                                'comm.confirmGateDesc',
-                                'I confirm that audience filters are accurate and this campaign complies with PRD Zero Auto-Messages idempotency policies.',
-                            )}
+                            Pengiriman membutuhkan persetujuan snapshot penerima setelah draft dibuat.
                         </span>
                     </div>
                 </label>
@@ -163,7 +148,7 @@ export function CampaignReviewStep({
                     className="w-full sm:w-auto"
                 >
                     <Send className="mr-2 h-4 w-4" />
-                    {t('comm.authorizeDispatchBtn', 'Authorize & Queue Blast')}
+                    Simpan Draft
                 </Button>
             </div>
         </div>

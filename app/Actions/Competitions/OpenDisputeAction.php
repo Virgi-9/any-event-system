@@ -36,7 +36,6 @@ class OpenDisputeAction
                 && ! DB::table('staff_assignments')
                     ->where('event_id', $competition->event_id)
                     ->where('user_id', $userId)
-                    ->where('active', true)
                     ->exists()) {
                 throw ValidationException::withMessages(['actor' => 'Only an assigned official or event staff member may record this dispute.']);
             }

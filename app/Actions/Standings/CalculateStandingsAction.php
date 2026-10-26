@@ -54,7 +54,7 @@ class CalculateStandingsAction
             $matches = CompetitionMatch::query()
                 ->where('stage_id', $lockedStage->getKey())
                 ->when($groupId !== null, fn ($query) => $query->where('group_id', $groupId))
-                ->with(['resultConfirmations' => fn ($query) => $query->whereNull('superseded_at')->with('submission.lines')])
+                ->with(['slots', 'resultConfirmations' => fn ($query) => $query->whereNull('superseded_at')->with('submission.lines')])
                 ->orderBy('id')
                 ->get();
             $manifest = [];
@@ -79,6 +79,29 @@ class CalculateStandingsAction
                     'submission_id' => (int) $submission->getKey(),
                     'revision' => $submission->revision,
                 ];
+                if (in_array($submission->exception_type, ['walkover', 'withdrawal', 'disqualification'], true)) {
+                    $winnerId = (int) ($submission->exception_payload['winner_entry_id'] ?? 0);
+                    $slotIds = $match->slots->pluck('entry_id')->filter()->map(fn ($id) => (int) $id)->all();
+                    if (count($slotIds) !== 2 || ! in_array($winnerId, $slotIds, true)) {
+                        throw ValidationException::withMessages(['match' => 'Hasil khusus tidak memiliki pemenang sah.']);
+                    }
+                    $outcomes = [];
+                    foreach ($slotIds as $entryId) {
+                        if (! isset($stats[$entryId])) {
+                            throw ValidationException::withMessages(['match' => 'Entri hasil khusus di luar klasemen.']);
+                        }
+                        $outcome = $entryId === $winnerId ? 'win' : 'loss';
+                        $outcomes[$entryId] = $outcome;
+                        $stats[$entryId]['played']++;
+                        $stats[$entryId][$entryId === $winnerId ? 'wins' : 'losses']++;
+                        if (isset($scoring['outcome_points'][$outcome])) {
+                            $stats[$entryId]['points_by_round'][] = StandingTiebreakerHelper::scaled((string) $scoring['outcome_points'][$outcome]);
+                        }
+                    }
+                    $headToHeadMatches[] = $outcomes;
+
+                    continue;
+                }
                 $lines = $submission->lines->groupBy('entry_id');
                 $matchOutcomes = $competition->model === CompetitionModel::HeadToHead
                     ? StandingTiebreakerHelper::headToHeadOutcomes($lines->all())

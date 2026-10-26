@@ -1,4 +1,4 @@
-export type LogisticsTab = 'transport' | 'rooms' | 'baggage';
+export type LogisticsTab = 'travel' | 'transport' | 'rooms' | 'baggage';
 
 export interface ParticipantOption {
     id: string;

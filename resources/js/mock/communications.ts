@@ -6,7 +6,7 @@ export type AudienceCategory =
     | 'unconfirmed_rsvp'
     | 'session_ai_keynote';
 
-export type CampaignStatus = 'draft' | 'approved' | 'queued' | 'sent' | 'failed';
+export type CampaignStatus = 'draft' | 'approved' | 'queued' | 'sending' | 'sent' | 'failed';
 
 export interface CampaignItem {
     id: string;

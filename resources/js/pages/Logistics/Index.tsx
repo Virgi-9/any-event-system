@@ -4,7 +4,7 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { useTranslation } from '@/lib/i18n';
-import { Truck, Hotel, Luggage, Plus } from 'lucide-react';
+import { Truck, Hotel, Luggage, Plus, Plane } from 'lucide-react';
 import {
     LogisticsTab,
     ParticipantOption,
@@ -18,21 +18,26 @@ import { BaggageTab } from './components/BaggageTab';
 import { BaggageAuditSheet } from './components/BaggageAuditSheet';
 import { RoomAllocationModal } from './components/RoomAllocationModal';
 import { BaggageRegistrationModal } from './components/BaggageRegistrationModal';
+import { EventSelection } from '@/components/EventSelection';
 
 interface LogisticsIndexProps {
     event?: { id: string; name: string } | null;
+    availableEvents?: { id: number; name: string }[];
     rooms?: any[];
     transportRuns?: any[];
     baggageItems?: any[];
     participants?: ParticipantOption[];
+    travelRecords?: any[];
 }
 
 export default function LogisticsIndex({
     event,
+    availableEvents = [],
     rooms: propRooms = [],
     transportRuns: propShuttles = [],
     baggageItems: propBaggage = [],
     participants = [],
+    travelRecords = [],
 }: LogisticsIndexProps) {
     const { t } = useTranslation();
     const [activeTab, setActiveTab] = useState<LogisticsTab>('transport');
@@ -45,8 +50,13 @@ export default function LogisticsIndex({
     // Baggage Movement update state
     const [nextLocation, setNextLocation] = useState('');
     const [nextStatus, setNextStatus] = useState('in_transit');
+    const [runForm, setRunForm] = useState({ vehicle_name: '', origin: '', destination: '', departure_time: '', arrival_time: '', capacity: 1 });
+    const [passengerRunId, setPassengerRunId] = useState('');
+    const [passengerId, setPassengerId] = useState('');
+    const [travelForm, setTravelForm] = useState({ event_participant_id: '', type: 'arrival', mode: 'flight', carrier_identifier: '', scheduled_at: '', status: 'scheduled', location: '' });
 
     const tabs: { id: LogisticsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+        { id: 'travel', label: 'Perjalanan', icon: Plane },
         { id: 'transport', label: t('logistics.tabTransport', '1. Transport Runs'), icon: Truck },
         { id: 'rooms', label: t('logistics.tabRooms', '2. Room Allocation'), icon: Hotel },
         { id: 'baggage', label: t('logistics.tabBaggage', '3. Baggage Tracking'), icon: Luggage },
@@ -83,19 +93,20 @@ export default function LogisticsIndex({
         reference: b.event_participant?.registration_number || 'EP-1000',
         pieces: 1,
         status: b.status,
-        currentLocation: b.movements?.[0]?.location || 'Main Storage',
-        lastUpdated: b.updated_at || 'Just now',
+        currentLocation: b.current_location || '',
+        lastUpdated: b.updated_at || '',
         movements: b.movements || [],
     }));
 
     const handleLogMovement = (baggageId: string) => {
         if (!nextLocation.trim()) return;
+        if (!event) return;
         router.post(
-            `/logistics/baggage/${baggageId}/movement`,
+            `/events/${event.id}/logistics/baggage/${baggageId}/movement`,
             {
                 status: nextStatus,
                 location: nextLocation.trim(),
-                notes: 'Updated via operational desk',
+                notes: '',
             },
             {
                 preserveScroll: true,
@@ -106,6 +117,28 @@ export default function LogisticsIndex({
             }
         );
     };
+
+    const handleStoreRun = (formEvent: React.FormEvent) => {
+        formEvent.preventDefault();
+        if (!event) return;
+        router.post(`/events/${event.id}/logistics/transport-runs`, runForm, { preserveScroll: true });
+    };
+
+    const handleAssignPassenger = (formEvent: React.FormEvent) => {
+        formEvent.preventDefault();
+        if (!event || !passengerRunId || !passengerId) return;
+        router.post(`/events/${event.id}/logistics/transport-runs/${passengerRunId}/passengers`, { event_participant_id: passengerId }, { preserveScroll: true });
+    };
+
+    const handleStoreTravel = (formEvent: React.FormEvent) => {
+        formEvent.preventDefault();
+        if (!event) return;
+        router.post(`/events/${event.id}/logistics/travel`, travelForm, { preserveScroll: true });
+    };
+
+    if (!event) {
+        return <EventSelection title="Logistik" section="logistics" events={availableEvents} />;
+    }
 
     return (
         <AdminLayout>
@@ -158,7 +191,39 @@ export default function LogisticsIndex({
                 })}
             </div>
 
-            {activeTab === 'transport' && <TransportTab shuttles={shuttles} />}
+            {activeTab === 'travel' && (
+                <div className="space-y-4">
+                    <form onSubmit={handleStoreTravel} className="grid gap-2 rounded-lg border p-4 sm:grid-cols-3">
+                        <select required value={travelForm.event_participant_id} onChange={(e) => setTravelForm({ ...travelForm, event_participant_id: e.target.value })} className="rounded border bg-card p-2 text-sm"><option value="">Pilih peserta</option>{participants.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+                        <select value={travelForm.type} onChange={(e) => setTravelForm({ ...travelForm, type: e.target.value })} className="rounded border bg-card p-2 text-sm"><option value="arrival">Kedatangan</option><option value="departure">Keberangkatan</option></select>
+                        <select value={travelForm.mode} onChange={(e) => setTravelForm({ ...travelForm, mode: e.target.value })} className="rounded border bg-card p-2 text-sm"><option value="flight">Pesawat</option><option value="train">Kereta</option><option value="bus">Bus</option><option value="self">Mandiri</option><option value="other">Lainnya</option></select>
+                        <input className="rounded border bg-card p-2 text-sm" placeholder="Nomor perjalanan" value={travelForm.carrier_identifier} onChange={(e) => setTravelForm({ ...travelForm, carrier_identifier: e.target.value })} />
+                        <input required type="datetime-local" className="rounded border bg-card p-2 text-sm" value={travelForm.scheduled_at} onChange={(e) => setTravelForm({ ...travelForm, scheduled_at: e.target.value })} />
+                        <input className="rounded border bg-card p-2 text-sm" placeholder="Lokasi" value={travelForm.location} onChange={(e) => setTravelForm({ ...travelForm, location: e.target.value })} />
+                        <Button type="submit">Simpan perjalanan</Button>
+                    </form>
+                    <div className="space-y-2">{travelRecords.map((record) => <div key={record.id} className="rounded border p-3 text-sm">{record.event_participant?.participant?.name} · {record.type} · {record.scheduled_at} · {record.status}</div>)}</div>
+                </div>
+            )}
+            {activeTab === 'transport' && (
+                <div className="space-y-4">
+                    <form onSubmit={handleStoreRun} className="grid gap-2 rounded-lg border p-4 sm:grid-cols-3">
+                        <input required placeholder="Kendaraan" value={runForm.vehicle_name} onChange={(e) => setRunForm({ ...runForm, vehicle_name: e.target.value })} className="rounded border bg-card p-2 text-sm" />
+                        <input required placeholder="Asal" value={runForm.origin} onChange={(e) => setRunForm({ ...runForm, origin: e.target.value })} className="rounded border bg-card p-2 text-sm" />
+                        <input required placeholder="Tujuan" value={runForm.destination} onChange={(e) => setRunForm({ ...runForm, destination: e.target.value })} className="rounded border bg-card p-2 text-sm" />
+                        <input required type="datetime-local" value={runForm.departure_time} onChange={(e) => setRunForm({ ...runForm, departure_time: e.target.value })} className="rounded border bg-card p-2 text-sm" />
+                        <input required type="datetime-local" value={runForm.arrival_time} onChange={(e) => setRunForm({ ...runForm, arrival_time: e.target.value })} className="rounded border bg-card p-2 text-sm" />
+                        <input required type="number" min="1" value={runForm.capacity} onChange={(e) => setRunForm({ ...runForm, capacity: Number(e.target.value) })} className="rounded border bg-card p-2 text-sm" />
+                        <Button type="submit">Tambah transportasi</Button>
+                    </form>
+                    <form onSubmit={handleAssignPassenger} className="flex flex-wrap gap-2 rounded-lg border p-4">
+                        <select required value={passengerRunId} onChange={(e) => setPassengerRunId(e.target.value)} className="rounded border bg-card p-2 text-sm"><option value="">Pilih jadwal</option>{shuttles.map((run) => <option key={run.id} value={run.id}>{run.runCode}</option>)}</select>
+                        <select required value={passengerId} onChange={(e) => setPassengerId(e.target.value)} className="rounded border bg-card p-2 text-sm"><option value="">Pilih peserta</option>{participants.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+                        <Button type="submit">Alokasikan penumpang</Button>
+                    </form>
+                    <TransportTab shuttles={shuttles} />
+                </div>
+            )}
             {activeTab === 'rooms' && <RoomsTab rooms={rooms} />}
             {activeTab === 'baggage' && (
                 <BaggageTab baggageList={baggageList} onSelectBaggage={setActiveBaggage} />
@@ -175,6 +240,7 @@ export default function LogisticsIndex({
             />
 
             <RoomAllocationModal
+                eventId={event.id}
                 open={isRoomModalOpen}
                 onClose={() => setIsRoomModalOpen(false)}
                 propRooms={propRooms}
@@ -182,6 +248,7 @@ export default function LogisticsIndex({
             />
 
             <BaggageRegistrationModal
+                eventId={event.id}
                 open={isBaggageModalOpen}
                 onClose={() => setIsBaggageModalOpen(false)}
                 participants={participants}

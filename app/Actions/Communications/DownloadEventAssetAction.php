@@ -19,12 +19,11 @@ class DownloadEventAssetAction
         $isStaff = $staffUserId !== null && DB::table('staff_assignments')
             ->where('event_id', $currentAsset->event_id)
             ->where('user_id', $staffUserId)
-            ->where('active', true)
             ->exists();
         $isParticipant = $eventParticipantId !== null && DB::table('event_participants')
             ->where('event_id', $currentAsset->event_id)
             ->where('id', $eventParticipantId)
-            ->whereNull('cancelled_at')
+            ->where('registration_status', '!=', 'cancelled')
             ->exists();
         $isSensitive = in_array($currentAsset->purpose, ['evidence', 'import', 'report'], true);
         $eventIsClosed = DB::table('events')
@@ -32,7 +31,7 @@ class DownloadEventAssetAction
             ->whereIn('status', ['cancelled', 'archived'])
             ->exists();
 
-        if (! $isStaff && ($eventIsClosed || $isSensitive || match ($currentAsset->visibility) {
+        if (! $isStaff && ($currentAsset->published_at === null || $eventIsClosed || $isSensitive || match ($currentAsset->visibility) {
             AssetVisibility::Private => true,
             AssetVisibility::Participant => ! $isParticipant,
             AssetVisibility::Public => false,
@@ -40,7 +39,7 @@ class DownloadEventAssetAction
             throw ValidationException::withMessages(['asset' => 'This asset is not available to the requester.']);
         }
 
-        if (! Storage::disk('local')->exists($currentAsset->path)) {
+        if ($currentAsset->path === null || ! Storage::disk('local')->exists($currentAsset->path)) {
             throw ValidationException::withMessages(['asset' => 'The asset file is unavailable.']);
         }
 

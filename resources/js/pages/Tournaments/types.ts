@@ -21,6 +21,13 @@ export interface LobbyLeaderboardRow {
 
 export interface KnockoutMatchItem {
     id: string;
+    version: number;
+    submissionId?: number | null;
+    submissionStatus?: string | null;
+    entryAId?: number | null;
+    entryBId?: number | null;
+    games: { id: number; sequence: number }[];
+    metricNames: string[];
     reference: string;
     stageSequence: number;
     roundName: string;

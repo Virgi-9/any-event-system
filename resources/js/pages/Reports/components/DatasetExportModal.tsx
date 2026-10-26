@@ -10,7 +10,7 @@ interface DatasetExportModalProps {
     open: boolean;
     onClose: () => void;
     dataset: DatasetOption | null;
-    onConfirmExport: (dataset: DatasetOption, format: ExportFormat, scope: string) => void;
+    onConfirmExport: (dataset: DatasetOption, format: ExportFormat, fromDate: string, toDate: string) => void;
 }
 
 export function DatasetExportModal({
@@ -21,18 +21,17 @@ export function DatasetExportModal({
 }: DatasetExportModalProps) {
     const { t } = useTranslation();
     const [format, setFormat] = useState<ExportFormat>('xlsx');
-    const [scope, setScope] = useState<string>('all');
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     if (!dataset) return null;
 
     const handleExport = () => {
         setIsSubmitting(true);
-        setTimeout(() => {
-            setIsSubmitting(false);
-            onConfirmExport(dataset, format, scope);
-            onClose();
-        }, 400);
+        onConfirmExport(dataset, format, fromDate, toDate);
+        setIsSubmitting(false);
+        onClose();
     };
 
     return (
@@ -101,20 +100,11 @@ export function DatasetExportModal({
                 </div>
 
                 <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-foreground">
-                        {t('reports.filterScopeLabel', 'Scope Filter')}
-                    </label>
-                    <select
-                        value={scope}
-                        onChange={(e) => setScope(e.target.value)}
-                        className="w-full h-9 rounded-md border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                    >
-                        <option value="all">
-                            {t('reports.allScope', 'Full Event Scope (All Records)')}
-                        </option>
-                        <option value="verified">Verified / Active Records Only</option>
-                        <option value="today">Today Activity Only (WIB / UTC+7)</option>
-                    </select>
+                    <label className="text-xs font-semibold text-foreground">Tanggal data dibuat (opsional)</label>
+                    <div className="grid grid-cols-2 gap-2">
+                        <input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} className="rounded border bg-card p-2 text-sm" aria-label="Dari tanggal" />
+                        <input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} className="rounded border bg-card p-2 text-sm" aria-label="Sampai tanggal" />
+                    </div>
                 </div>
 
                 <div className="rounded-lg border border-border/80 bg-muted/40 p-3 flex items-start gap-2.5 text-xs text-muted-foreground">

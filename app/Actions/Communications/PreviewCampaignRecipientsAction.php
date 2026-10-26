@@ -17,7 +17,7 @@ class PreviewCampaignRecipientsAction
         $participants = DB::table('event_participants')
             ->join('participants', 'participants.id', '=', 'event_participants.participant_id')
             ->where('event_participants.event_id', $eventId)
-            ->whereNull('event_participants.cancelled_at')
+            ->where('event_participants.registration_status', '!=', 'cancelled')
             ->when($categoryIds !== [], fn ($query) => $query->whereIn('event_participants.category_id', $categoryIds))
             ->orderBy('event_participants.id')
             ->select('event_participants.id', 'participants.email')

@@ -11,27 +11,27 @@ class FrontendPrototypeTest extends TestCase
 
     public function test_prototype_routes_render_successfully(): void
     {
-        $routes = [
+        $publicRoutes = [
             '/',
             '/admin',
             '/participants',
             '/participants/import',
             '/agenda',
             '/checkin',
-            '/competitions',
-            '/logistics',
-            '/communications',
             '/portal',
             '/settings',
-            '/reports',
             '/events',
             '/register',
             '/login',
         ];
 
-        foreach ($routes as $route) {
+        foreach ($publicRoutes as $route) {
             $response = $this->get($route);
             $response->assertStatus(200);
+        }
+
+        foreach (['/competitions', '/logistics', '/communications', '/reports'] as $staffRoute) {
+            $this->get($staffRoute)->assertRedirect(route('login'));
         }
     }
 }

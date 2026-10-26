@@ -20,7 +20,6 @@ class PrepareCampaignAction
         if (! DB::table('staff_assignments')
             ->where('event_id', $eventId)
             ->where('user_id', $staffUserId)
-            ->where('active', true)
             ->exists()) {
             throw ValidationException::withMessages(['actor' => 'The user is not assigned to this event.']);
         }

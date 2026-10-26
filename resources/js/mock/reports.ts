@@ -1,4 +1,4 @@
-export type ExportDatasetType = 'attendance' | 'competitions' | 'logistics' | 'participants';
+export type ExportDatasetType = 'attendance' | 'competitions' | 'participants' | 'standings' | 'travel' | 'transport' | 'rooms' | 'baggage' | 'communications' | 'logistics';
 export type ExportStatus = 'queued' | 'processing' | 'ready' | 'failed' | 'expired';
 export type ExportFormat = 'csv' | 'xlsx';
 

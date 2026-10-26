@@ -6,6 +6,7 @@ import { router } from '@inertiajs/react';
 import { ParticipantOption } from '../types';
 
 interface RoomAllocationModalProps {
+    eventId: string;
     open: boolean;
     onClose: () => void;
     propRooms: any[];
@@ -13,6 +14,7 @@ interface RoomAllocationModalProps {
 }
 
 export const RoomAllocationModal: React.FC<RoomAllocationModalProps> = ({
+    eventId,
     open,
     onClose,
     propRooms,
@@ -29,7 +31,7 @@ export const RoomAllocationModal: React.FC<RoomAllocationModalProps> = ({
         if (!selectedRoomId || !selectedParticipantId) return;
 
         router.post(
-            '/logistics/assign-room',
+            `/events/${eventId}/logistics/rooms/assign`,
             {
                 room_id: selectedRoomId,
                 event_participant_id: selectedParticipantId,

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property AssetVisibility $visibility
  * @property string $purpose
  */
-#[Fillable(['event_id', 'path', 'mime_type', 'size_bytes', 'visibility', 'purpose', 'uploaded_by'])]
+#[Fillable(['event_id', 'path', 'mime_type', 'size_bytes', 'visibility', 'purpose', 'uploaded_by', 'external_url', 'published_at'])]
 class Asset extends Model
 {
     /** @return array<string, string> */
@@ -23,6 +23,7 @@ class Asset extends Model
         return [
             'size_bytes' => 'integer',
             'visibility' => AssetVisibility::class,
+            'published_at' => 'immutable_datetime',
         ];
     }
 }

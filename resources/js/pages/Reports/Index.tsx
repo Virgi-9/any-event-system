@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import React, { useEffect, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { EventSelection } from '@/components/EventSelection';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -23,12 +24,14 @@ import {
 
 interface ReportsProps {
     event?: { id: number; name: string };
+    availableEvents?: { id: number; name: string }[];
     datasets?: DatasetOption[];
     initialJobs?: ExportJob[];
 }
 
 export default function ReportsIndex({
     event,
+    availableEvents = [],
     datasets = [],
     initialJobs = [],
 }: ReportsProps) {
@@ -39,6 +42,8 @@ export default function ReportsIndex({
     const [isExportModalOpen, setIsExportModalOpen] = useState(false);
     const [notification, setNotification] = useState<string | null>(null);
 
+    useEffect(() => setJobs(initialJobs), [initialJobs]);
+
     const readyJobsCount = jobs.filter((j) => j.status === 'ready').length;
     const activeJobsCount = jobs.filter((j) => j.status === 'queued' || j.status === 'processing').length;
 
@@ -47,35 +52,28 @@ export default function ReportsIndex({
         setIsExportModalOpen(true);
     };
 
-    const handleConfirmExport = (ds: DatasetOption, format: ExportFormat, scope: string) => {
-        const downloadUrl = `/reports/export?dataset=${ds.type}`;
-        window.location.href = downloadUrl;
-
-        const newJob: ExportJob = {
-            id: `exp_${Date.now().toString().slice(-6)}`,
+    const handleConfirmExport = (ds: DatasetOption, format: ExportFormat, fromDate: string, toDate: string) => {
+        if (!event) return;
+        router.post(`/events/${event.id}/reports/exports`, {
             dataset: ds.type,
-            datasetLabel: ds.title,
-            format: 'csv',
-            status: 'ready',
-            requestedBy: 'Admin Panitia',
-            requestedAt: new Date().toLocaleTimeString('id-ID'),
-            expiresAt: '30 Hari',
-            rowCount: ds.recordCountEst,
-            fileSizeBytes: 4096,
-            downloadUrl,
-            sanitized: true,
-            filters: { scope: 'Full Dataset Scope' },
-        };
-
-        setJobs((prev) => [newJob, ...prev]);
-        setActiveTab('history');
-        setNotification('Mengunduh berkas CSV terverifikasi & tersanitasi dari database...');
-        setTimeout(() => setNotification(null), 5000);
+            format,
+            filters: { from_date: fromDate || null, to_date: toDate || null },
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setActiveTab('history');
+                setNotification('Ekspor masuk antrean. Muat ulang halaman untuk melihat status terbaru.');
+            },
+        });
     };
 
     const handleDownload = (job: ExportJob) => {
-        window.location.href = job.downloadUrl || `/reports/export?dataset=${job.dataset}`;
+        if (job.downloadUrl) window.location.href = job.downloadUrl;
     };
+
+    if (!event) {
+        return <EventSelection title="Laporan" section="reports" events={availableEvents} />;
+    }
 
     return (
         <AdminLayout>
@@ -110,7 +108,7 @@ export default function ReportsIndex({
                             <p className="text-muted-foreground mt-0.5 hidden sm:block">
                                 {t(
                                     'reports.sanitizationNotice',
-                                    'All user text fields beginning with =, +, -, @ are escaped with a leading single quote before CSV/XLSX generation. Download links expire automatically after 30 days.',
+                                    'Nilai CSV diamankan dari formula; sel XLSX ditulis sebagai teks. Unduhan kedaluwarsa setelah 7 hari.',
                                 )}
                             </p>
                         </div>

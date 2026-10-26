@@ -14,6 +14,10 @@ class DispatchCampaignAction
 {
     public function execute(MessageCampaign $campaign, int $senderUserId): MessageCampaign
     {
+        if (in_array(config('mail.default'), ['log', 'array'], true)) {
+            throw ValidationException::withMessages(['mail' => 'Configure a real mail transport before sending.']);
+        }
+
         return DB::transaction(function () use ($campaign, $senderUserId): MessageCampaign {
             $lockedCampaign = MessageCampaign::query()->whereKey($campaign->getKey())->lockForUpdate()->firstOrFail();
 
@@ -28,7 +32,6 @@ class DispatchCampaignAction
             if (! DB::table('staff_assignments')
                 ->where('event_id', $lockedCampaign->event_id)
                 ->where('user_id', $senderUserId)
-                ->where('active', true)
                 ->exists()) {
                 throw ValidationException::withMessages(['actor' => 'The sender is not assigned to this event.']);
             }

@@ -51,8 +51,10 @@ class ConfirmMatchResultAction
             $configurationVersion = $lockedMatch->stage()->with('competition')->firstOrFail()
                 ->competition->configuration_version;
 
-            if ($lockedSubmission->status !== ResultSubmissionStatus::Submitted || ! $lockedSubmission->lines()->exists()) {
-                throw ValidationException::withMessages(['submission' => 'Only a submitted result with lines can be confirmed.']);
+            $isSpecial = in_array($lockedSubmission->exception_type, ['walkover', 'withdrawal', 'disqualification'], true);
+            if ($lockedSubmission->status !== ResultSubmissionStatus::Submitted
+                || (! $isSpecial && ! $lockedSubmission->lines()->exists())) {
+                throw ValidationException::withMessages(['submission' => 'Only a submitted result with lines or a valid special outcome can be confirmed.']);
             }
 
             if ($lockedSubmission->configuration_version !== $configurationVersion) {
@@ -66,7 +68,9 @@ class ConfirmMatchResultAction
             }
 
             $stage = $lockedMatch->stage()->firstOrFail();
-            $winnerId = $this->validateKnockoutWinner($stage->format, $lockedMatch, $lockedSubmission);
+            $winnerId = $isSpecial
+                ? $this->specialWinner($stage->format, $lockedMatch, $lockedSubmission)
+                : $this->validateKnockoutWinner($stage->format, $lockedMatch, $lockedSubmission);
 
             if ($activeConfirmation !== null && DB::table('qualifications')
                 ->where('from_stage_id', $stage->getKey())
@@ -148,5 +152,16 @@ class ConfirmMatchResultAction
         }
 
         return (int) $wins->filter(fn (mixed $count): bool => (int) $count >= $requiredWins)->keys()->first();
+    }
+
+    private function specialWinner(CompetitionStageFormat $format, CompetitionMatch $match, ResultSubmission $submission): ?int
+    {
+        $winnerId = (int) ($submission->exception_payload['winner_entry_id'] ?? 0);
+        $entryIds = $match->slots()->whereNotNull('entry_id')->pluck('entry_id')->map(fn ($id) => (int) $id)->all();
+        if (count($entryIds) !== 2 || ! in_array($winnerId, $entryIds, true) || $submission->lines()->exists()) {
+            throw ValidationException::withMessages(['submission' => 'Hasil khusus harus memilih satu pemenang tanpa skor buatan.']);
+        }
+
+        return $format === CompetitionStageFormat::SingleElimination ? $winnerId : null;
     }
 }

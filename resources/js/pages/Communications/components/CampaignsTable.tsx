@@ -3,13 +3,17 @@ import { Card } from '@/components/ui/Card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
 import { Badge } from '@/components/ui/Badge';
 import { CampaignItem } from '@/mock/communications';
+import { Button } from '@/components/ui/Button';
 import { useTranslation } from '@/lib/i18n';
 
 interface CampaignsTableProps {
     campaigns: CampaignItem[];
+    onPreview: (campaign: CampaignItem) => void;
+    onSend: (campaign: CampaignItem) => void;
+    mailAvailable: boolean;
 }
 
-export function CampaignsTable({ campaigns }: CampaignsTableProps) {
+export function CampaignsTable({ campaigns, onPreview, onSend, mailAvailable }: CampaignsTableProps) {
     const { t } = useTranslation();
 
     return (
@@ -23,12 +27,13 @@ export function CampaignsTable({ campaigns }: CampaignsTableProps) {
                         <TableHead>{t('comm.colRecipients', 'Recipients')}</TableHead>
                         <TableHead>{t('comm.colStatus', 'Status')}</TableHead>
                         <TableHead>{t('comm.colTimestamp', 'Dispatch Timestamp')}</TableHead>
+                        <TableHead>Aksi</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {campaigns.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                            <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                                 {t('comm.emptyCampaigns', 'No broadcast campaigns matching the query.')}
                             </TableCell>
                         </TableRow>
@@ -75,9 +80,16 @@ export function CampaignsTable({ campaigns }: CampaignsTableProps) {
                                             {t('status.draft', 'Draft')}
                                         </Badge>
                                     )}
+                                    {camp.status === 'approved' && <Badge variant="secondary">Disetujui</Badge>}
+                                    {camp.status === 'sending' && <Badge variant="outline">Mengirim</Badge>}
+                                    {camp.status === 'failed' && <Badge variant="outline">Perlu rekonsiliasi</Badge>}
                                 </TableCell>
                                 <TableCell className="text-xs text-muted-foreground font-mono">
                                     {camp.sentAt || t('comm.notSentYet', 'Pending dispatch')}
+                                </TableCell>
+                                <TableCell>
+                                    {camp.status === 'draft' && <Button size="sm" variant="outline" onClick={() => onPreview(camp)}>Tinjau penerima</Button>}
+                                    {camp.status === 'approved' && <Button size="sm" disabled={!mailAvailable} onClick={() => onSend(camp)} title={!mailAvailable ? 'Konfigurasi email nyata belum aktif' : undefined}>Kirim</Button>}
                                 </TableCell>
                             </TableRow>
                         ))

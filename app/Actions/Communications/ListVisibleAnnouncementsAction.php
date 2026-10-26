@@ -21,7 +21,7 @@ class ListVisibleAnnouncementsAction
         $participant = DB::table('event_participants')
             ->where('event_id', $eventId)
             ->where('id', $eventParticipantId)
-            ->whereNull('cancelled_at')
+            ->where('registration_status', '!=', 'cancelled')
             ->first(['id', 'category_id']);
 
         if ($participant === null) {
@@ -30,7 +30,6 @@ class ListVisibleAnnouncementsAction
 
         $activityIds = DB::table('activity_enrollments')
             ->where('event_participant_id', $eventParticipantId)
-            ->whereIn('status', ['assigned', 'confirmed'])
             ->pluck('activity_id')
             ->all();
         $competitionIds = DB::table('entry_members')

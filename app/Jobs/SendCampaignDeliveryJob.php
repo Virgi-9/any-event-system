@@ -24,6 +24,15 @@ class SendCampaignDeliveryJob implements ShouldQueue
 
     public function handle(): void
     {
+        if (in_array(config('mail.default'), ['log', 'array'], true)) {
+            MessageDelivery::query()->whereKey($this->deliveryId)
+                ->where('status', MessageDeliveryStatus::Queued)
+                ->update(['status' => MessageDeliveryStatus::Failed, 'error' => 'Real mail transport is not configured.']);
+            $this->refreshCampaignStatus();
+
+            return;
+        }
+
         $delivery = DB::transaction(function (): ?MessageDelivery {
             $lockedDelivery = MessageDelivery::query()
                 ->whereKey($this->deliveryId)

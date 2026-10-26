@@ -4,196 +4,230 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\CampaignStatus;
-use App\Enums\MessageDeliveryStatus;
+use App\Actions\Communications\ApproveCampaignAction;
+use App\Actions\Communications\DispatchCampaignAction;
+use App\Actions\Communications\DownloadEventAssetAction;
+use App\Actions\Communications\PrepareCampaignAction;
+use App\Actions\Communications\PreviewCampaignRecipientsAction;
+use App\Actions\Communications\PublishAnnouncementAction;
+use App\Actions\Communications\StoreEventAssetAction;
+use App\Enums\AssetVisibility;
+use App\Models\Announcement;
+use App\Models\Asset;
 use App\Models\Event;
 use App\Models\EventParticipant;
 use App\Models\MessageCampaign;
-use App\Models\MessageDelivery;
-use App\Models\User;
-use Carbon\Carbon;
+use App\Support\EventDomainAccess;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CommunicationController extends Controller
 {
-    public function index(): Response
+    public function selectEvent(Request $request, EventDomainAccess $access): Response
     {
-        $event = Event::where('status', 'live')->latest()->first() ?? Event::latest()->first();
+        return Inertia::render('Communications/Index', [
+            'event' => null,
+            'availableEvents' => $access->availableEvents($request->user(), 'communications'),
+            'initialCampaigns' => [],
+            'templates' => [],
+            'audienceOptions' => [],
+            'mailAvailable' => ! in_array(config('mail.default'), ['log', 'array'], true),
+        ]);
+    }
 
-        if (! $event) {
-            return Inertia::render('Communications/Index', [
-                'event' => null,
-                'campaigns' => [],
-                'templates' => [],
-                'audienceOptions' => [],
-            ]);
-        }
-
-        $this->ensureDefaultCampaigns($event);
-
-        $totalParticipants = EventParticipant::with('participant')->where('event_id', $event->id)->get();
-        $missingEmailCount = $totalParticipants->filter(fn ($ep) => empty($ep->participant?->email))->count();
-
-        $audienceOptions = [
-            [
-                'id' => 'all',
-                'label' => 'Semua Peserta Terdaftar',
-                'totalCount' => $totalParticipants->count(),
-                'missingCount' => $missingEmailCount,
-            ],
-            [
-                'id' => 'competitors',
-                'label' => 'Peserta Turnamen Basket',
-                'totalCount' => $totalParticipants->filter(fn ($ep) => str_contains($ep->participant?->name ?? '', 'TIM BASKET'))->count(),
-                'missingCount' => 0,
-            ],
-            [
-                'id' => 'vip',
-                'label' => 'Tamu VIP & Pejabat',
-                'totalCount' => $totalParticipants->filter(fn ($ep) => str_contains(strtolower($ep->category?->name ?? ''), 'vip'))->count(),
-                'missingCount' => 0,
-            ],
-        ];
-
-        $campaigns = MessageCampaign::where('event_id', $event->id)
-            ->withCount('deliveries')
-            ->latest()
-            ->get()
-            ->map(function (MessageCampaign $camp, int $idx): array {
-                $statusVal = $camp->status instanceof CampaignStatus ? $camp->status->value : (string) $camp->status;
-
-                return [
-                    'id' => (string) $camp->id,
-                    'reference' => 'CMP-'.str_pad((string) ($idx + 1), 3, '0', STR_PAD_LEFT),
-                    'title' => $camp->name,
-                    'subject' => $camp->template['subject'] ?? $camp->name,
-                    'channel' => 'email',
-                    'audience' => 'all',
-                    'audienceLabel' => 'Semua Peserta Terdaftar',
-                    'recipientCount' => $camp->deliveries_count > 0 ? $camp->deliveries_count : ($camp->audience_snapshot['total'] ?? 20),
-                    'missingContactCount' => 0,
-                    'status' => $statusVal,
-                    'sentAt' => $camp->scheduled_at ? Carbon::parse($camp->scheduled_at)->format('d M Y, H:i').' WIB' : null,
-                    'createdBy' => 'Administrator Event',
-                    'bodyContent' => $camp->template['body'] ?? '',
-                ];
-            });
-
-        $templates = [
-            [
-                'id' => 'tpl_01',
-                'title' => 'Pengiriman Magic Link & E-Pass Resmi',
-                'category' => 'credential',
-                'subject' => 'E-Pass Resmi & Akses Portal: {{event_name}}',
-                'body' => "Halo {{guest_name}},\n\nRegistrasi Anda untuk {{event_name}} telah dikonfirmasi oleh panitia.\nSilakan tunjukkan QR Pass Anda saat check-in di lokasi acara:\n\nLink Portal Peserta: {{portal_link}}\nNomor Registrasi: {{registration_number}}\n\nSampai jumpa di lokasi acara!",
-                'variables' => ['{{guest_name}}', '{{event_name}}', '{{portal_link}}', '{{registration_number}}'],
-                'updatedAt' => now()->format('d M Y, H:i').' WIB',
-            ],
-            [
-                'id' => 'tpl_02',
-                'title' => 'Pengumuman Jadwal & Pertandingan Turnamen',
-                'category' => 'update',
-                'subject' => 'Pemberitahuan: Jadwal Pertandingan Resmi {{event_name}}',
-                'body' => "Halo {{guest_name}},\n\nJadwal bagan sistem gugur untuk cabang Basket Putra telah disahkan wasit.\nMohon kapten dan anggota tim memeriksa kesiapan dan jadwal di portal resmi.\n\nLink Portal: {{portal_link}}",
-                'variables' => ['{{guest_name}}', '{{event_name}}', '{{portal_link}}'],
-                'updatedAt' => now()->subDay()->format('d M Y, H:i').' WIB',
-            ],
-        ];
+    public function index(Request $request, Event $event, EventDomainAccess $access): Response
+    {
+        $access->authorize($request, $event, 'communications');
+        $participants = EventParticipant::query()->with('participant')
+            ->where('event_id', $event->getKey())->where('registration_status', '!=', 'cancelled')->get();
+        $campaigns = MessageCampaign::query()->where('event_id', $event->getKey())
+            ->withCount('deliveries')->with('deliveries')->latest()->get()
+            ->map(fn (MessageCampaign $campaign) => [
+                'id' => (string) $campaign->getKey(),
+                'reference' => 'CMP-'.$campaign->getKey(),
+                'title' => $campaign->name,
+                'subject' => $campaign->template['subject'] ?? '',
+                'channel' => $campaign->channel,
+                'audience' => 'all',
+                'audienceLabel' => 'Penerima snapshot',
+                'recipientCount' => $campaign->deliveries_count,
+                'missingContactCount' => (int) ($campaign->audience_snapshot['missing'] ?? 0),
+                'status' => $campaign->status->value,
+                'sentAt' => $campaign->deliveries->max('sent_at'),
+                'createdBy' => '',
+                'bodyContent' => $campaign->template['body'] ?? '',
+            ])->all();
 
         return Inertia::render('Communications/Index', [
-            'event' => [
-                'id' => $event->id,
-                'name' => $event->name,
-            ],
+            'event' => ['id' => $event->getKey(), 'name' => $event->name],
             'initialCampaigns' => $campaigns,
-            'templates' => $templates,
-            'audienceOptions' => $audienceOptions,
+            'templates' => [],
+            'audienceOptions' => [[
+                'id' => 'all', 'label' => 'Semua peserta aktif', 'totalCount' => $participants->count(),
+                'missingCount' => $participants->filter(fn ($item) => ! $item->participant?->email)->count(),
+            ]],
+            'mailAvailable' => ! in_array(config('mail.default'), ['log', 'array'], true),
+            'announcements' => Announcement::query()->where('event_id', $event->getKey())->latest()->get(),
+            'assets' => Asset::query()->where('event_id', $event->getKey())->latest()->get(),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, Event $event, EventDomainAccess $access, PrepareCampaignAction $action): RedirectResponse
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'subject' => 'required|string|max:255',
-            'bodyContent' => 'required|string|max:5000',
-            'audience' => 'required|string',
+        $access->authorize($request, $event, 'communications');
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'subject' => ['required', 'string', 'max:255'],
+            'bodyContent' => ['required', 'string', 'max:5000'],
         ]);
+        $action->execute($event->getKey(), $request->user()->getKey(), $data['title'], $data['subject'], $data['bodyContent']);
 
-        $event = Event::where('status', 'live')->latest()->first() ?? Event::latest()->first();
-        if (! $event) {
-            return back()->withErrors(['event' => 'Tidak ada event aktif.']);
-        }
-
-        $participants = EventParticipant::with('participant')->where('event_id', $event->id)->get();
-        $user = $request->user() ?? User::first();
-
-        $campaign = MessageCampaign::create([
-            'event_id' => $event->id,
-            'name' => $validated['title'],
-            'channel' => 'email',
-            'template' => [
-                'subject' => $validated['subject'],
-                'body' => $validated['bodyContent'],
-            ],
-            'audience_snapshot' => [
-                'type' => $validated['audience'],
-                'total' => $participants->count(),
-            ],
-            'status' => CampaignStatus::Approved,
-            'scheduled_at' => now(),
-            'approved_by' => $user?->id,
-        ]);
-
-        foreach ($participants as $ep) {
-            MessageDelivery::create([
-                'campaign_id' => $campaign->id,
-                'event_participant_id' => $ep->id,
-                'recipient' => $ep->participant?->email ?? 'peserta@example.com',
-                'status' => 'sent',
-                'attempts' => 1,
-                'sent_at' => now(),
-            ]);
-        }
-
-        return back()->with('success', 'Kampanye pesan berhasil dibuat dan antrean email terkirim.');
+        return back()->with('success', 'Draft kampanye dibuat.');
     }
 
-    private function ensureDefaultCampaigns(Event $event): void
+    public function preview(Request $request, Event $event, MessageCampaign $campaign, EventDomainAccess $access, PreviewCampaignRecipientsAction $action): JsonResponse
     {
-        if (MessageCampaign::where('event_id', $event->id)->count() > 0) {
-            return;
+        $access->authorize($request, $event, 'communications');
+        abort_unless($campaign->event_id === $event->getKey(), 404);
+        $data = $request->validate(['category_ids' => ['array'], 'category_ids.*' => ['integer']]);
+        $preview = $action->execute($event->getKey(), $data['category_ids'] ?? []);
+
+        return response()->json([
+            'valid' => count($preview['recipients']),
+            'missing' => $preview['missing'],
+            'invalid' => $preview['invalid'],
+        ]);
+    }
+
+    public function approve(Request $request, Event $event, MessageCampaign $campaign, EventDomainAccess $access, ApproveCampaignAction $action): RedirectResponse
+    {
+        $access->authorize($request, $event, 'communications');
+        abort_unless($campaign->event_id === $event->getKey(), 404);
+        $data = $request->validate(['category_ids' => ['array'], 'category_ids.*' => ['integer']]);
+        $action->execute($campaign, $request->user()->getKey(), $data['category_ids'] ?? []);
+
+        return back()->with('success', 'Snapshot penerima disetujui.');
+    }
+
+    public function send(Request $request, Event $event, MessageCampaign $campaign, EventDomainAccess $access, DispatchCampaignAction $action): RedirectResponse
+    {
+        $access->authorize($request, $event, 'communications');
+        abort_unless($campaign->event_id === $event->getKey(), 404);
+        $action->execute($campaign, $request->user()->getKey());
+
+        return back()->with('success', 'Pengiriman masuk antrean.');
+    }
+
+    public function publishAnnouncement(Request $request, Event $event, EventDomainAccess $access, PublishAnnouncementAction $action): RedirectResponse
+    {
+        $access->authorize($request, $event, 'communications');
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'body' => ['required', 'string'],
+            'audience_type' => ['required', Rule::in(['all', 'categories', 'activities', 'competitions'])],
+            'audience_ids' => ['array'],
+            'audience_ids.*' => ['integer', 'min:1'],
+        ]);
+        $action->execute($event->getKey(), $request->user()->getKey(), $data['title'], $data['body'], $data['audience_type'], $data['audience_ids'] ?? []);
+
+        return back()->with('success', 'Pengumuman dipublikasikan.');
+    }
+
+    public function uploadAsset(Request $request, Event $event, EventDomainAccess $access, StoreEventAssetAction $action): RedirectResponse
+    {
+        $access->authorize($request, $event, 'communications');
+        $data = $request->validate([
+            'file' => ['required', 'file', 'max:10240'],
+            'purpose' => ['required', 'string', 'max:100'],
+            'visibility' => ['required', Rule::enum(AssetVisibility::class)],
+        ]);
+        $action->execute($event->getKey(), $request->user()->getKey(), $data['file'], $data['purpose'], AssetVisibility::from($data['visibility']));
+
+        return back()->with('success', 'Aset disimpan.');
+    }
+
+    public function downloadAsset(Request $request, Event $event, Asset $asset, EventDomainAccess $access, DownloadEventAssetAction $action): StreamedResponse
+    {
+        $access->authorize($request, $event, 'communications');
+        abort_unless($asset->event_id === $event->getKey(), 404);
+
+        return $action->execute($asset, $request->user()->getKey());
+    }
+
+    public function storeExternalLink(Request $request, Event $event, EventDomainAccess $access): RedirectResponse
+    {
+        $access->authorize($request, $event, 'communications');
+        $data = $request->validate([
+            'url' => ['required', 'url', 'max:2000'],
+            'purpose' => ['required', 'string', 'max:100'],
+            'visibility' => ['required', Rule::enum(AssetVisibility::class)],
+        ]);
+        if (! str_starts_with($data['url'], 'https://')) {
+            throw ValidationException::withMessages(['url' => 'Gunakan tautan HTTPS.']);
         }
-
-        $user = User::first();
-        $participants = EventParticipant::with('participant')->where('event_id', $event->id)->get();
-
-        $camp = MessageCampaign::create([
-            'event_id' => $event->id,
-            'name' => 'Broadcast E-Pass & Magic Link Portal Tamu',
-            'channel' => 'email',
-            'template' => [
-                'subject' => 'E-Pass Resmi & Akses Portal: '.$event->name,
-                'body' => "Halo Peserta,\n\nE-Pass resmi Anda untuk ".$event->name.' telah terbit. Tunjukkan barcode saat check-in.',
-            ],
-            'audience_snapshot' => ['type' => 'all', 'total' => $participants->count()],
-            'status' => CampaignStatus::Sent,
-            'scheduled_at' => now()->subHours(3),
-            'approved_by' => $user?->id,
+        Asset::query()->create([
+            'event_id' => $event->getKey(), 'external_url' => $data['url'], 'path' => null,
+            'mime_type' => 'text/uri-list', 'size_bytes' => 0,
+            'visibility' => AssetVisibility::from($data['visibility']),
+            'purpose' => $data['purpose'], 'uploaded_by' => $request->user()->getKey(),
         ]);
 
-        foreach ($participants as $ep) {
-            MessageDelivery::create([
-                'campaign_id' => $camp->id,
-                'event_participant_id' => $ep->id,
-                'recipient' => $ep->participant?->email ?? 'kontingen@event.id',
-                'status' => MessageDeliveryStatus::Sent,
-                'attempts' => 1,
-                'sent_at' => now()->subHours(3),
-            ]);
+        return back()->with('success', 'Tautan disimpan sebagai draft.');
+    }
+
+    public function publishAsset(Request $request, Event $event, Asset $asset, EventDomainAccess $access): RedirectResponse
+    {
+        $access->authorize($request, $event, 'communications');
+        abort_unless($asset->event_id === $event->getKey(), 404);
+        $asset->update(['published_at' => now('UTC')]);
+
+        return back()->with('success', 'Aset dipublikasikan.');
+    }
+
+    public function prepareScheduleChange(Request $request, Event $event, EventDomainAccess $access): RedirectResponse
+    {
+        $access->authorize($request, $event, 'communications');
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'body' => ['required', 'string'],
+            'audience_type' => ['required', Rule::in(['all', 'categories', 'activities', 'competitions'])],
+            'audience_ids' => ['array'],
+            'audience_ids.*' => ['integer', 'min:1'],
+        ]);
+        $ids = array_values(array_unique($data['audience_ids'] ?? []));
+        $tables = ['categories' => 'participant_categories', 'activities' => 'activities', 'competitions' => 'competitions'];
+        $type = $data['audience_type'];
+        if (($type === 'all' && $ids !== []) || ($type !== 'all' && ($ids === [] || DB::table($tables[$type])->where('event_id', $event->getKey())->whereIn('id', $ids)->count() !== count($ids)))) {
+            throw ValidationException::withMessages(['audience_ids' => 'Penerima tidak sesuai event.']);
         }
+        Announcement::query()->create([
+            'event_id' => $event->getKey(), 'title' => $data['title'], 'body' => $data['body'],
+            'audience' => ['type' => $type, 'ids' => $ids], 'kind' => 'schedule_change',
+            'status' => 'draft', 'published_at' => null, 'created_by' => $request->user()->getKey(),
+        ]);
+
+        return back()->with('success', 'Perubahan jadwal menunggu persetujuan.');
+    }
+
+    public function approveScheduleChange(Request $request, Event $event, Announcement $announcement, EventDomainAccess $access): RedirectResponse
+    {
+        $access->authorize($request, $event, 'communications');
+        abort_unless($announcement->event_id === $event->getKey(), 404);
+        DB::transaction(function () use ($announcement, $request): void {
+            $locked = Announcement::query()->whereKey($announcement->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->kind !== 'schedule_change' || $locked->status !== 'draft') {
+                throw ValidationException::withMessages(['announcement' => 'Hanya draft perubahan jadwal yang bisa disetujui.']);
+            }
+            $locked->update(['status' => 'published', 'approved_by' => $request->user()->getKey(), 'published_at' => now('UTC')]);
+        });
+
+        return back()->with('success', 'Perubahan jadwal dipublikasikan.');
     }
 }

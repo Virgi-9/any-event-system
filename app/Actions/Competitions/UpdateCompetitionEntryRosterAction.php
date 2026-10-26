@@ -78,15 +78,12 @@ class UpdateCompetitionEntryRosterAction
             $lockedEntry->members()->createMany($normalizedMembers);
             $updatedEntry = $lockedEntry->load('members');
 
-            DB::table('audit_logs')->insert([
-                'event_id' => $competition->event_id,
+            DB::table('competition_roster_revisions')->insert([
+                'entry_id' => $lockedEntry->getKey(),
                 'actor_user_id' => $actorUserId,
                 'actor_participant_id' => $actorParticipantId,
-                'action' => 'competition_entry.roster_updated',
-                'subject_type' => 'competition_entry',
-                'subject_id' => $lockedEntry->getKey(),
-                'before' => json_encode($before, JSON_THROW_ON_ERROR),
-                'after' => json_encode($updatedEntry->members->toArray(), JSON_THROW_ON_ERROR),
+                'before_members' => json_encode($before, JSON_THROW_ON_ERROR),
+                'after_members' => json_encode($updatedEntry->members->toArray(), JSON_THROW_ON_ERROR),
                 'reason' => $reason,
                 'request_key' => $requestKey,
                 'created_at' => now(),

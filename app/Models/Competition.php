@@ -44,6 +44,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'roster_edit_enabled',
     'captain_submission_enabled',
     'captain_disputes_enabled',
+    'fixtures_published_at',
+    'bracket_published_at',
 ])]
 class Competition extends Model
 {
@@ -85,6 +87,8 @@ class Competition extends Model
             'roster_edit_enabled' => 'boolean',
             'captain_submission_enabled' => 'boolean',
             'captain_disputes_enabled' => 'boolean',
+            'fixtures_published_at' => 'immutable_datetime',
+            'bracket_published_at' => 'immutable_datetime',
         ];
     }
 }

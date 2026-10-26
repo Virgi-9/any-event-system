@@ -53,3 +53,5 @@ compose.yaml
 /docs-raditya/
 /docs-umum/
 form.css
+*.pdf
+/dapur/

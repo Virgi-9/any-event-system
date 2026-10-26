@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /** @property array{type: string, ids: list<int>} $audience */
-#[Fillable(['event_id', 'title', 'body', 'audience', 'published_at', 'created_by'])]
+#[Fillable(['event_id', 'title', 'body', 'audience', 'published_at', 'created_by', 'kind', 'status', 'approved_by'])]
 class Announcement extends Model
 {
     /** @return array<string, string> */

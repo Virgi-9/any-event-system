@@ -29,6 +29,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'reviewed_by',
     'reviewed_at',
     'reason',
+    'exception_type',
+    'exception_reason',
+    'exception_payload',
 ])]
 class ResultSubmission extends Model
 {
@@ -64,6 +67,7 @@ class ResultSubmission extends Model
             'status' => ResultSubmissionStatus::class,
             'configuration_version' => 'integer',
             'reviewed_at' => 'immutable_datetime',
+            'exception_payload' => 'array',
         ];
     }
 }

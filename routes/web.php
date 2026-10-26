@@ -8,6 +8,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckinScannerController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\CompetitionController;
+use App\Http\Controllers\CompetitionRosterImportController;
+use App\Http\Controllers\CompetitionSetupController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\LogisticsController;
 use App\Http\Controllers\ParticipantController;
@@ -67,22 +69,78 @@ Route::get('/agenda', [ActivityController::class, 'index'])->name('agenda.index'
 Route::post('/agenda', [ActivityController::class, 'store'])->name('agenda.store');
 Route::post('/agenda/{activity}/enroll', [ActivityController::class, 'enroll'])->name('agenda.enroll');
 
-// Jonni's Domain 08: Logistics
-Route::get('/logistics', [LogisticsController::class, 'index'])->name('logistics.index');
-Route::post('/logistics/assign-room', [LogisticsController::class, 'assignRoom'])->name('logistics.assign-room');
-Route::post('/logistics/baggage', [LogisticsController::class, 'storeBaggage'])->name('logistics.baggage.store');
-Route::post('/logistics/baggage/{baggage}/movement', [LogisticsController::class, 'logBaggage'])->name('logistics.baggage.movement');
+Route::middleware('auth')->group(function (): void {
+    Route::get('/logistics', [LogisticsController::class, 'selectEvent'])->name('logistics.select-event');
+    Route::prefix('/events/{event}/logistics')->middleware('event.module:logistics')->name('logistics.')->group(function (): void {
+        Route::get('/', [LogisticsController::class, 'index'])->name('index');
+        Route::post('/travel', [LogisticsController::class, 'storeTravel'])->name('travel.store');
+        Route::patch('/travel/{travel}', [LogisticsController::class, 'updateTravel'])->name('travel.update');
+        Route::post('/transport-runs', [LogisticsController::class, 'storeRun'])->name('runs.store');
+        Route::post('/transport-runs/{run}/passengers', [LogisticsController::class, 'assignPassenger'])->name('passengers.store');
+        Route::post('/transport-runs/{run}/passengers/{passenger}/board', [LogisticsController::class, 'boardPassenger'])->name('passengers.board');
+        Route::post('/rooms/assign', [LogisticsController::class, 'assignRoom'])->name('rooms.assign');
+        Route::post('/baggage', [LogisticsController::class, 'storeBaggage'])->name('baggage.store');
+        Route::post('/baggage/{baggage}/movement', [LogisticsController::class, 'logBaggage'])->name('baggage.movement');
+    });
+});
 
 // Raffa's Domain 05, 06, 07: Competitions, Communications, Reports
-Route::get('/competitions', [CompetitionController::class, 'index'])->name('competitions.index');
-Route::post('/competitions/matches/{match}/score', [CompetitionController::class, 'updateScore'])->name('competitions.matches.score');
-Route::post('/competitions/matches/{match}/confirm', [CompetitionController::class, 'confirmResult'])->name('competitions.matches.confirm');
+Route::middleware('auth')->group(function (): void {
+    Route::get('/competitions', [CompetitionController::class, 'selectEvent'])->name('competitions.select-event');
+    Route::prefix('/events/{event}/competitions')->middleware('event.module:tournaments')->name('competitions.')->group(function (): void {
+        Route::get('/', [CompetitionController::class, 'index'])->name('index');
+        Route::post('/presets', [CompetitionSetupController::class, 'storePreset'])->name('presets.store');
+        Route::post('/', [CompetitionSetupController::class, 'storeCompetition'])->name('store');
+        Route::post('/{competition}/entries', [CompetitionSetupController::class, 'storeEntry'])->name('entries.store');
+        Route::post('/{competition}/roster-imports', [CompetitionRosterImportController::class, 'upload'])->name('roster-imports.upload');
+        Route::get('/{competition}/roster-imports/{batch}', [CompetitionRosterImportController::class, 'show'])->name('roster-imports.show');
+        Route::post('/{competition}/roster-imports/{batch}/map', [CompetitionRosterImportController::class, 'map'])->name('roster-imports.map');
+        Route::post('/{competition}/roster-imports/{batch}/commit', [CompetitionRosterImportController::class, 'commit'])->name('roster-imports.commit');
+        Route::post('/entries/{entry}/roster', [CompetitionSetupController::class, 'updateRoster'])->name('entries.roster');
+        Route::post('/{competition}/stages', [CompetitionSetupController::class, 'storeStage'])->name('stages.store');
+        Route::get('/stages/{stage}/fixtures/preview', [CompetitionSetupController::class, 'previewFixtures'])->name('stages.preview');
+        Route::post('/{competition}/fixtures/publish', [CompetitionSetupController::class, 'publishFixtures'])->name('fixtures.publish');
+        Route::post('/{competition}/bracket/publish', [CompetitionSetupController::class, 'publishBracket'])->name('bracket.publish');
+        Route::post('/matches/{match}/disputes', [CompetitionSetupController::class, 'openDispute'])->name('disputes.store');
+        Route::post('/disputes/{dispute}/resolve', [CompetitionSetupController::class, 'resolveDispute'])->name('disputes.resolve');
+        Route::post('/stages/{stage}/qualifications', [CompetitionSetupController::class, 'createQualification'])->name('qualifications.store');
+        Route::post('/qualifications/{qualification}/advance', [CompetitionSetupController::class, 'advanceQualification'])->name('qualifications.advance');
+        Route::post('/matches/{match}/draft', [CompetitionController::class, 'draft'])->name('matches.draft');
+        Route::post('/matches/{match}/special-result', [CompetitionController::class, 'specialResult'])->name('matches.special-result');
+        Route::post('/matches/{match}/submissions/{submission}/submit', [CompetitionController::class, 'submit'])->name('matches.submit');
+        Route::post('/matches/{match}/submissions/{submission}/confirm', [CompetitionController::class, 'confirm'])->name('matches.confirm');
+        Route::post('/matches/{match}/schedule', [CompetitionController::class, 'schedule'])->name('matches.schedule');
+        Route::post('/stages/{stage}/fixtures', [CompetitionController::class, 'generateFixtures'])->name('stages.fixtures');
+        Route::post('/standings/{snapshot}/publish', [CompetitionController::class, 'publishStandings'])->name('standings.publish');
+    });
+});
 
-Route::get('/communications', [CommunicationController::class, 'index'])->name('communications.index');
-Route::post('/communications', [CommunicationController::class, 'store'])->name('communications.store');
+Route::middleware('auth')->group(function (): void {
+    Route::get('/communications', [CommunicationController::class, 'selectEvent'])->name('communications.select-event');
+    Route::prefix('/events/{event}/communications')->middleware('event.module:communications')->name('communications.')->group(function (): void {
+        Route::get('/', [CommunicationController::class, 'index'])->name('index');
+        Route::post('/campaigns', [CommunicationController::class, 'store'])->name('campaigns.store');
+        Route::post('/campaigns/{campaign}/preview', [CommunicationController::class, 'preview'])->name('campaigns.preview');
+        Route::post('/campaigns/{campaign}/approve', [CommunicationController::class, 'approve'])->name('campaigns.approve');
+        Route::post('/campaigns/{campaign}/send', [CommunicationController::class, 'send'])->name('campaigns.send');
+        Route::post('/announcements', [CommunicationController::class, 'publishAnnouncement'])->name('announcements.publish');
+        Route::post('/schedule-changes', [CommunicationController::class, 'prepareScheduleChange'])->name('schedule-changes.store');
+        Route::post('/schedule-changes/{announcement}/approve', [CommunicationController::class, 'approveScheduleChange'])->name('schedule-changes.approve');
+        Route::post('/assets', [CommunicationController::class, 'uploadAsset'])->name('assets.store');
+        Route::post('/links', [CommunicationController::class, 'storeExternalLink'])->name('links.store');
+        Route::post('/assets/{asset}/publish', [CommunicationController::class, 'publishAsset'])->name('assets.publish');
+        Route::get('/assets/{asset}/download', [CommunicationController::class, 'downloadAsset'])->name('assets.download');
+    });
+});
 
-Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+Route::middleware('auth')->group(function (): void {
+    Route::get('/reports', [ReportController::class, 'selectEvent'])->name('reports.select-event');
+    Route::prefix('/events/{event}/reports')->name('reports.')->group(function (): void {
+        Route::get('/', [ReportController::class, 'index'])->name('index');
+        Route::post('/exports', [ReportController::class, 'requestExport'])->name('request');
+        Route::get('/exports/{report}/download', [ReportController::class, 'download'])->name('download');
+    });
+});
 
 Route::get('/settings', function () {
     return Inertia::render('Settings/Index');

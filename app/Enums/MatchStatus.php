@@ -11,5 +11,7 @@ enum MatchStatus: string
     case InProgress = 'in_progress';
     case Completed = 'completed';
     case Disputed = 'disputed';
+    case Postponed = 'postponed';
+    case Abandoned = 'abandoned';
     case Cancelled = 'cancelled';
 }

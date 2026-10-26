@@ -16,27 +16,33 @@ import { RoundRobinTable } from './components/RoundRobinTable';
 import { LobbyLeaderboardTable } from './components/LobbyLeaderboardTable';
 import { ScoreInputModal } from './components/ScoreInputModal';
 import { RefereeSignOffModal } from './components/RefereeSignOffModal';
+import { RosterImportPanel } from './components/RosterImportPanel';
+import { EventSelection } from '@/components/EventSelection';
 
 export type { RoundRobinRow, LobbyLeaderboardRow, KnockoutMatchItem };
 
 interface TournamentsIndexProps {
     event?: { id: string; name: string } | null;
+    availableEvents?: { id: number; name: string }[];
     competition?: { id: string; name: string; category: string } | null;
     availableCategories?: { key: string; label: string }[];
     selectedCategory?: string;
     knockoutMatches?: KnockoutMatchItem[];
     roundRobinStandings?: RoundRobinRow[];
     lobbyLeaderboard?: LobbyLeaderboardRow[];
+    rosterImports?: { id: number; fileName: string; status: string; headers: string[]; validRows: number; invalidRows: number; rows: { rowNumber: number; status: string; parsed: Record<string, string> | null; errors: string[] }[] }[];
 }
 
 export default function TournamentsIndex({
     event,
+    availableEvents = [],
     competition,
     availableCategories = [],
-    selectedCategory = 'basket',
+    selectedCategory = '',
     knockoutMatches = [],
     roundRobinStandings = [],
     lobbyLeaderboard = [],
+    rosterImports = [],
 }: TournamentsIndexProps) {
     const { t } = useTranslation();
     const [modelTab, setModelTab] = useState<TournamentModelTab>('knockout');
@@ -65,6 +71,10 @@ export default function TournamentsIndex({
         { id: 'lobby' as const, label: t('tournaments.tabLobby', '3. Multi-Team Lobby') },
     ];
 
+    if (!event) {
+        return <EventSelection title="Kompetisi" section="competitions" events={availableEvents} />;
+    }
+
     return (
         <AdminLayout>
             <Head title={competition ? `${competition.name}: Bagan Turnamen` : 'Tournament Operations'} />
@@ -91,7 +101,7 @@ export default function TournamentsIndex({
                         <button
                             key={cat.key}
                             type="button"
-                            onClick={() => router.get('/competitions', { category: cat.key }, { preserveState: false })}
+                            onClick={() => router.get(`/events/${event.id}/competitions`, { competition: cat.key }, { preserveState: false })}
                             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                                 selectedCategory === cat.key
                                     ? 'bg-primary text-primary-foreground shadow-sm'
@@ -137,13 +147,17 @@ export default function TournamentsIndex({
                 <LobbyLeaderboardTable lobbyLeaderboard={lobbyLeaderboard} />
             )}
 
+            {competition && <div className="mt-6"><RosterImportPanel key={competition.id} eventId={event.id} competitionId={competition.id} batches={rosterImports} /></div>}
+
             <ScoreInputModal
+                eventId={event.id}
                 open={scoreModalOpen}
                 onClose={() => setScoreModalOpen(false)}
                 editingMatch={editingMatch}
             />
 
             <RefereeSignOffModal
+                eventId={event.id}
                 open={confirmModalOpen}
                 onClose={() => setConfirmModalOpen(false)}
                 confirmingMatch={confirmingMatch}

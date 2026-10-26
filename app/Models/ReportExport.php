@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $path
  * @property CarbonImmutable|null $expires_at
  */
-#[Fillable(['event_id', 'requested_by', 'kind', 'filters', 'status', 'path', 'expires_at'])]
+#[Fillable(['event_id', 'requested_by', 'kind', 'filters', 'status', 'path', 'expires_at', 'format', 'row_count', 'file_size_bytes', 'completed_at'])]
 class ReportExport extends Model
 {
     /** @return array<string, string> */
@@ -29,6 +29,7 @@ class ReportExport extends Model
             'filters' => 'array',
             'status' => ReportExportStatus::class,
             'expires_at' => 'immutable_datetime',
+            'completed_at' => 'immutable_datetime',
         ];
     }
 }
