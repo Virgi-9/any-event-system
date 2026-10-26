@@ -16,12 +16,52 @@ use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\ParticipantImportController;
 use App\Http\Controllers\ParticipantPortalController;
 use App\Http\Controllers\ReportController;
+use App\Models\Event;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 // Public Routes
 Route::get('/', function () {
-    return Inertia::render('Public/Landing');
+    /** @var Event|null $event */
+    $event = Event::with(['activities' => function ($q) {
+        $q->orderBy('starts_at');
+    }, 'competitions' => function ($q) {
+        $q->whereIn('status', ['setup', 'live', 'completed']);
+    }])
+        ->whereIn('status', ['ready', 'live'])
+        ->latest('start_date')
+        ->first();
+
+    if (! $event) {
+        return Inertia::render('Public/Landing', ['event' => null]);
+    }
+
+    return Inertia::render('Public/Landing', [
+        'event' => [
+            'name' => $event->name,
+            'slug' => $event->slug,
+            'status' => $event->status,
+            'location' => $event->location,
+            'description' => $event->description,
+            'start_date' => $event->start_date?->toIso8601String(),
+            'end_date' => $event->end_date?->toIso8601String(),
+        ],
+        'activities' => $event->activities->map(fn ($a) => [
+            'id' => $a->id,
+            'title' => $a->title,
+            'venue' => $a->venue,
+            'speaker' => $a->speaker,
+            'starts_at' => $a->starts_at?->toIso8601String(),
+            'ends_at' => $a->ends_at?->toIso8601String(),
+        ])->values(),
+        'competitions' => $event->competitions->map(fn ($c) => [
+            'id' => $c->id,
+            'name' => $c->name,
+            'game_label' => $c->game_label,
+            'model' => $c->model,
+            'status' => $c->status,
+        ])->values(),
+    ]);
 })->name('home');
 
 // Staff Authentication (PRD: Public staff registration is disabled)

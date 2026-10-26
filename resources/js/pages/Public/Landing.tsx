@@ -4,43 +4,119 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { Card, CardContent } from '@/components/ui/Card';
 import {
     Calendar,
     MapPin,
     QrCode,
-    ArrowRight,
-    Radio,
+    Clock,
+    Trophy,
+    Layers,
 } from 'lucide-react';
 
-export default function PublicLanding() {
+interface Activity {
+    id: number;
+    title: string;
+    venue: string | null;
+    speaker: string | null;
+    starts_at: string | null;
+    ends_at: string | null;
+}
+
+interface Competition {
+    id: number;
+    name: string;
+    game_label: string;
+    model: string;
+    status: string;
+}
+
+interface EventData {
+    name: string;
+    slug: string;
+    status: string;
+    location: string | null;
+    description: string | null;
+    start_date: string | null;
+    end_date: string | null;
+}
+
+interface LandingProps {
+    event: EventData | null;
+    activities?: Activity[];
+    competitions?: Competition[];
+}
+
+/** Format ISO string ke "HH:mm WIB" tanpa library */
+function fmtTime(iso: string | null): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Jakarta',
+    }) + ' WIB';
+}
+
+/** Format ISO string ke "d MMM yyyy" */
+function fmtDate(iso: string | null): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Jakarta',
+    });
+}
+
+/** Singkat venue agar tidak terlalu panjang */
+function truncateVenue(venue: string | null, max = 36): string {
+    if (!venue) return '';
+    return venue.length > max ? venue.slice(0, max) + '...' : venue;
+}
+
+const STATUS_LABEL: Record<string, string> = {
+    ready: 'Segera Dimulai',
+    live: 'BERLANGSUNG',
+    completed: 'Selesai',
+    setup: 'Persiapan',
+};
+
+const MODEL_LABEL: Record<string, string> = {
+    head_to_head: 'Head-to-Head',
+    multi_entrant_lobby: 'Multi Entrant',
+    ranked_performance: 'Ranked',
+};
+
+export default function PublicLanding({
+    event,
+    activities = [],
+    competitions = [],
+}: LandingProps) {
     const { t } = useTranslation();
+    const isLive = event?.status === 'live';
 
     return (
-        <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-primary selection:text-primary-foreground">
-            <Head title="Event Management System Adaro-Alamtri" />
+        <div className="min-h-screen bg-background text-foreground flex flex-col">
+            <Head title={event ? event.name : t('landing.noEvent', 'Tidak Ada Event Aktif')} />
 
-            <header className="sticky top-0 z-40 w-full border-b border-border bg-card/90 backdrop-blur-xs">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                        <div className="h-8 w-8 rounded-md bg-primary flex items-center justify-center text-primary-foreground font-bold text-[10px] shrink-0">
+            {/* Header */}
+            <header className="sticky top-0 z-40 w-full border-b border-border bg-card/95 backdrop-blur-xs">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-7 w-7 rounded-md bg-primary flex items-center justify-center text-primary-foreground font-bold text-[9px] shrink-0">
                             EMS
                         </div>
-                        <div className="leading-tight min-w-0">
-                            <span className="font-semibold text-sm tracking-tight block truncate max-w-[130px] xs:max-w-[190px] sm:max-w-none">
-                                Event Management System Adaro-Alamtri
-                            </span>
-                            <span className="text-[11px] text-muted-foreground hidden sm:block">
-                                Official Event Guide & Schedule
-                            </span>
-                        </div>
+                        <span className="font-semibold text-sm tracking-tight truncate max-w-[160px] sm:max-w-none">
+                            {event ? event.name : 'Event Management System Adaro-Alamtri'}
+                        </span>
                     </div>
-
-                    <div className="flex items-center gap-2 sm:gap-3">
-                        <Link href="/portal" className="hidden sm:inline-flex">
-                            <Button variant="default" size="sm">
+                    <div className="flex items-center gap-2">
+                        <Link href="/portal">
+                            <Button variant="default" size="sm" className="hidden sm:inline-flex">
                                 <QrCode className="mr-1.5 h-3.5 w-3.5" />
-                                {t('nav.myPass', 'My Pass')}
+                                {t('nav.myPass', 'Tiket Saya')}
                             </Button>
                         </Link>
                         <LanguageToggle />
@@ -49,225 +125,232 @@ export default function PublicLanding() {
             </header>
 
             <main className="flex-1">
-                <section className="border-b border-border py-14 sm:py-20 bg-muted/20">
-                    <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-5">
-                        <div className="inline-flex items-center gap-2">
-                            <Badge variant="primary" icon={<Radio className="h-3 w-3 animate-pulse" />}>
-                                {t('landing.badge', 'LIVE EVENT')}
-                            </Badge>
-                            <span className="text-xs text-muted-foreground font-mono">
-                                Asia/Jakarta (UTC+7)
-                            </span>
-                        </div>
+                {event ? (
+                    <>
+                        {/* Hero: Info Event */}
+                        <section className="border-b border-border py-10 sm:py-14 bg-muted/20">
+                            <div className="max-w-5xl mx-auto px-4 sm:px-6">
+                                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                                    <div className="space-y-3 max-w-xl">
+                                        <Badge
+                                            variant={isLive ? 'primary' : 'secondary'}
+                                        >
+                                            {isLive ? '● LIVE' : STATUS_LABEL[event.status] ?? event.status}
+                                        </Badge>
+                                        <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">
+                                            {event.name}
+                                        </h1>
+                                        {event.description && (
+                                            <p className="text-sm text-muted-foreground leading-relaxed">
+                                                {event.description}
+                                            </p>
+                                        )}
+                                        <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground pt-1">
+                                            {(event.start_date || event.end_date) && (
+                                                <span className="flex items-center gap-1.5">
+                                                    <Calendar className="h-3.5 w-3.5 shrink-0 text-foreground" />
+                                                    {fmtDate(event.start_date)}
+                                                    {event.end_date && event.end_date !== event.start_date
+                                                        ? ` s.d. ${fmtDate(event.end_date)}`
+                                                        : ''}
+                                                </span>
+                                            )}
+                                            {event.location && (
+                                                <span className="flex items-center gap-1.5">
+                                                    <MapPin className="h-3.5 w-3.5 shrink-0 text-foreground" />
+                                                    {event.location}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
 
-                        <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground font-sans">
-                            Event Management System Adaro-Alamtri
-                        </h1>
-
-                        <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                            {t('landing.heroSubtitle', 'A three-day conference bringing together software engineers, cloud architects, and competitive esports teams under one verified platform.')}
-                        </p>
-
-                        <div className="flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-muted-foreground pt-2">
-                            <div className="flex items-center gap-1.5">
-                                <Calendar className="h-4 w-4 text-foreground shrink-0" />
-                                <span>14–16 October 2026</span>
+                                    <div className="flex flex-row sm:flex-col gap-2 shrink-0">
+                                        <Link href="/portal" className="flex-1 sm:flex-none">
+                                            <Button variant="default" size="default" className="w-full justify-center">
+                                                <QrCode className="mr-2 h-4 w-4" />
+                                                {t('landing.openPass', 'Buka Tiket Digital')}
+                                            </Button>
+                                        </Link>
+                                        {activities.length > 0 && (
+                                            <a href="#jadwal" className="flex-1 sm:flex-none">
+                                                <Button variant="outline" size="default" className="w-full justify-center">
+                                                    {t('landing.browseSchedule', 'Lihat Jadwal')}
+                                                </Button>
+                                            </a>
+                                        )}
+                                    </div>
+                                </div>
                             </div>
-                            <span className="text-border">·</span>
-                            <div className="flex items-center gap-1.5">
-                                <MapPin className="h-4 w-4 text-foreground shrink-0" />
-                                <span>Nusantara Convention Center & Virtual Track</span>
+                        </section>
+
+                        {/* Jadwal Pertandingan */}
+                        {activities.length > 0 && (
+                            <section id="jadwal" className="py-10 sm:py-14 border-b border-border">
+                                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-5">
+                                    <div className="flex items-end justify-between border-b border-border pb-3">
+                                        <div>
+                                            <h2 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
+                                                <Layers className="h-4 w-4 text-primary" />
+                                                {t('landing.scheduleTitle', 'Jadwal Kegiatan')}
+                                            </h2>
+                                            <p className="text-xs text-muted-foreground mt-0.5">
+                                                {t('landing.scheduleSubtitle', 'Waktu ditampilkan dalam WIB (UTC+7).')}
+                                            </p>
+                                        </div>
+                                        <span className="text-xs font-mono text-muted-foreground">
+                                            {activities.length} sesi
+                                        </span>
+                                    </div>
+
+                                    <div className="divide-y divide-border rounded-lg border border-border overflow-hidden">
+                                        {activities.map((act) => (
+                                            <div
+                                                key={act.id}
+                                                className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-4 py-3 bg-card hover:bg-muted/30 transition-colors"
+                                            >
+                                                {/* Waktu */}
+                                                <div className="flex items-center gap-1.5 text-xs font-mono text-muted-foreground shrink-0 w-28">
+                                                    <Clock className="h-3 w-3 shrink-0" />
+                                                    <span>{fmtTime(act.starts_at)}</span>
+                                                </div>
+
+                                                {/* Judul + Venue */}
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm font-medium text-foreground leading-snug truncate">
+                                                        {act.title}
+                                                    </p>
+                                                    {act.venue && (
+                                                        <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                                                            <MapPin className="h-3 w-3 shrink-0" />
+                                                            {truncateVenue(act.venue)}
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                {/* Speaker/Wasit */}
+                                                {act.speaker && (
+                                                    <span className="text-[11px] text-muted-foreground shrink-0 hidden sm:block">
+                                                        {act.speaker}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </section>
+                        )}
+
+                        {/* Kompetisi */}
+                        {competitions.length > 0 && (
+                            <section className="py-10 sm:py-14 bg-muted/10">
+                                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-5">
+                                    <div className="flex items-end justify-between border-b border-border pb-3">
+                                        <div>
+                                            <h2 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
+                                                <Trophy className="h-4 w-4 text-primary" />
+                                                {t('landing.arenaTitle', 'Cabang Kompetisi')}
+                                            </h2>
+                                            <p className="text-xs text-muted-foreground mt-0.5">
+                                                {t('landing.arenaSubtitle', 'Hasil pertandingan resmi tersedia setelah dikonfirmasi wasit.')}
+                                            </p>
+                                        </div>
+                                        <span className="text-xs font-mono text-muted-foreground">
+                                            {competitions.length} cabang
+                                        </span>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {competitions.map((comp) => (
+                                            <Card key={comp.id} className="border-border">
+                                                <CardContent className="p-4 flex items-start justify-between gap-3">
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-semibold text-foreground leading-snug">
+                                                            {comp.game_label}
+                                                        </p>
+                                                        <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                                                            {comp.name}
+                                                        </p>
+                                                        <p className="text-[11px] text-muted-foreground mt-1">
+                                                            {MODEL_LABEL[comp.model] ?? comp.model}
+                                                        </p>
+                                                    </div>
+                                                    <Badge
+                                                        variant={comp.status === 'live' ? 'primary' : 'secondary'}
+                                                        className="shrink-0 mt-0.5"
+                                                    >
+                                                        {STATUS_LABEL[comp.status] ?? comp.status}
+                                                    </Badge>
+                                                </CardContent>
+                                            </Card>
+                                        ))}
+                                    </div>
+
+                                    <p className="text-xs text-muted-foreground pt-1">
+                                        {t('landing.arenaPrivacy', 'Identitas peserta, kontak, dan data lokasi bersifat rahasia. Hanya hasil resmi yang ditampilkan di halaman ini.')}
+                                    </p>
+                                </div>
+                            </section>
+                        )}
+
+                        {/* Akses Pass */}
+                        <section className="py-10 sm:py-14 border-t border-border">
+                            <div className="max-w-5xl mx-auto px-4 sm:px-6">
+                                <div className="rounded-xl border border-border bg-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                    <div>
+                                        <h3 className="text-base font-bold text-foreground">
+                                            {t('landing.accessCardTitle', 'Akses Tiket Digital')}
+                                        </h3>
+                                        <p className="text-sm text-muted-foreground mt-1 max-w-md">
+                                            {t('landing.accessCardDesc', 'Tunjukkan tiket digital Anda di pintu masuk. Tidak ada data kontak yang tercetak di QR badge.')}
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2 shrink-0">
+                                        <Link href="/portal">
+                                            <Button variant="default" size="default">
+                                                <QrCode className="mr-2 h-4 w-4" />
+                                                {t('landing.viewMyPass', 'Buka Tiket Saya')}
+                                            </Button>
+                                        </Link>
+                                        <Link href="/checkin">
+                                            <Button variant="outline" size="default">
+                                                {t('landing.staffTerminal', 'Terminal Staf')}
+                                            </Button>
+                                        </Link>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-
-                        <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-                            <Link href="/portal" className="w-full sm:w-auto">
-                                <Button variant="default" size="lg" className="w-full sm:w-auto justify-center">
-                                    <QrCode className="mr-2 h-4 w-4" />
-                                    {t('landing.openPass', 'Open Digital Pass & Itinerary')}
-                                </Button>
-                            </Link>
-                            <a href="#schedule" className="w-full sm:w-auto">
-                                <Button variant="secondary" size="lg" className="w-full sm:w-auto justify-center">
-                                    {t('landing.browseSchedule', 'Browse Public Schedule')}
-                                </Button>
-                            </a>
-                        </div>
-                    </div>
-                </section>
-
-                <section id="schedule" className="py-12 sm:py-16 max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-border pb-4">
-                        <div>
-                            <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-                                {t('landing.scheduleTitle', 'Conference Schedule')}
+                        </section>
+                    </>
+                ) : (
+                    /* State: tidak ada event aktif */
+                    <section className="flex-1 flex items-center justify-center py-20 px-4">
+                        <div className="text-center max-w-sm space-y-3">
+                            <div className="h-12 w-12 rounded-xl bg-muted flex items-center justify-center mx-auto">
+                                <Calendar className="h-6 w-6 text-muted-foreground" />
+                            </div>
+                            <h2 className="text-lg font-bold text-foreground">
+                                {t('landing.noEvent', 'Belum Ada Event Aktif')}
                             </h2>
-                            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                                {t('landing.scheduleSubtitle', 'Times are displayed in event local timezone (WIB / UTC+7).')}
+                            <p className="text-sm text-muted-foreground">
+                                {t('landing.noEventDesc', 'Informasi event akan ditampilkan di sini setelah event dipublikasikan oleh tim operasional.')}
                             </p>
                         </div>
-                        <Badge variant="outline">Day 1 of 3</Badge>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <Card>
-                            <CardHeader className="pb-3">
-                                <div className="flex items-center justify-between text-xs">
-                                    <span className="font-mono text-muted-foreground">09:00 - 10:30 WIB</span>
-                                    <Badge variant="secondary">Keynote Session</Badge>
-                                </div>
-                                <CardTitle className="text-base mt-2">
-                                    Building Resilient Distributed Systems in 2026
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-xs space-y-2 text-muted-foreground">
-                                <p>Speaker: Dr. Hendra Gunawan (Lead Systems Architect, Nusantara Cloud)</p>
-                                <div className="flex items-center gap-1.5 pt-1 border-t border-border/50 text-[11px]">
-                                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                                    <span>Main Plenary Hall (Capacity: 600 Seats)</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader className="pb-3">
-                                <div className="flex items-center justify-between text-xs">
-                                    <span className="font-mono text-muted-foreground">11:00 - 12:30 WIB</span>
-                                    <Badge variant="secondary">Engineering Panel</Badge>
-                                </div>
-                                <CardTitle className="text-base mt-2">
-                                    State of Modern Web Stacks: PHP 8.4, Inertia, and React 19
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-xs space-y-2 text-muted-foreground">
-                                <p>Panelists: Dewi Lestari, Budi Santoso, Michael Chen</p>
-                                <div className="flex items-center gap-1.5 pt-1 border-t border-border/50 text-[11px]">
-                                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                                    <span>Conference Suite 2 & Hybrid Stream</span>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                </section>
-
-                <section className="py-12 sm:py-16 border-t border-border bg-muted/10">
-                    <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-6">
-                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-border pb-4">
-                            <div>
-                                <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-                                    {t('landing.arenaTitle', 'Esports Arena Spotlight')}
-                                </h2>
-                                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                                    {t('landing.arenaSubtitle', 'Sanitized public bracket. Private match lobby passwords and player contacts remain confidential.')}
-                                </p>
-                            </div>
-                            <Link href="/competitions">
-                                <Button variant="ghost" size="sm">
-                                    {t('landing.viewFullBrackets', 'View Full Brackets')} <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                                </Button>
-                            </Link>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <Card>
-                                <div className="p-3 border-b border-border flex items-center justify-between text-xs bg-muted/20">
-                                    <span className="font-mono font-medium">Match M-QF1</span>
-                                    <Badge variant="neutral">Final</Badge>
-                                </div>
-                                <CardContent className="p-4 space-y-2 text-sm">
-                                    <div className="flex justify-between font-semibold">
-                                        <span>RRQ Hoshi</span>
-                                        <span className="font-mono">2</span>
-                                    </div>
-                                    <div className="flex justify-between text-muted-foreground">
-                                        <span>Evos Legends</span>
-                                        <span className="font-mono">1</span>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <div className="p-3 border-b border-border flex items-center justify-between text-xs bg-muted/20">
-                                    <span className="font-mono font-medium">Match M-QF2</span>
-                                    <Badge variant="neutral">Final</Badge>
-                                </div>
-                                <CardContent className="p-4 space-y-2 text-sm">
-                                    <div className="flex justify-between font-semibold">
-                                        <span>Fnatic ONIC</span>
-                                        <span className="font-mono">2</span>
-                                    </div>
-                                    <div className="flex justify-between text-muted-foreground">
-                                        <span>Bigetron Alpha</span>
-                                        <span className="font-mono">0</span>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <div className="p-3 border-b border-border flex items-center justify-between text-xs bg-muted/20">
-                                    <span className="font-mono font-medium">Match M-QF4</span>
-                                    <Badge variant="primary" icon={<Radio className="h-3 w-3 animate-pulse" />}>
-                                        LIVE
-                                    </Badge>
-                                </div>
-                                <CardContent className="p-4 space-y-2 text-sm">
-                                    <div className="flex justify-between">
-                                        <span>Alter Ego</span>
-                                        <span className="font-mono">1</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span>Rebellion</span>
-                                        <span className="font-mono">1</span>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    </div>
-                </section>
-
-                <section className="py-12 sm:py-16 border-t border-border">
-                    <div className="max-w-4xl mx-auto px-4 sm:px-6">
-                        <Card className="border-border">
-                            <CardHeader>
-                                <CardTitle className="text-lg">
-                                    {t('landing.accessCardTitle', 'Event Access & Pass Verification')}
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4 text-sm text-muted-foreground">
-                                <p>
-                                    {t('landing.accessCardDesc', 'All admitted attendees must present their personal event pass at arrival scanners (Gate A or Gate B). Passes are issued with purpose-scoped cryptographic tokens and contain zero exposed personal contact details on the physical QR badge.')}
-                                </p>
-                                <div className="pt-2 flex flex-wrap gap-3">
-                                    <Link href="/portal">
-                                        <Button variant="default" size="default">
-                                            <QrCode className="mr-2 h-4 w-4" />
-                                            {t('landing.viewMyPass', 'View My Pass')}
-                                        </Button>
-                                    </Link>
-                                    <Link href="/checkin">
-                                        <Button variant="outline" size="default">
-                                            {t('landing.staffTerminal', 'Operations Staff Terminal')}
-                                        </Button>
-                                    </Link>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-                </section>
+                    </section>
+                )}
             </main>
 
-            <footer className="border-t border-border py-8 bg-card text-xs text-muted-foreground">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <footer className="border-t border-border py-6 bg-card text-xs text-muted-foreground">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <p>{t('landing.footerRights', '© 2026 Event Management System Adaro-Alamtri. Internal Operations Platform.')}</p>
                     <div className="flex items-center gap-4">
                         <Link href="/portal" className="hover:text-foreground transition-colors">
-                            {t('nav.myPass', 'Guest Portal')}
+                            {t('nav.myPass', 'Portal Tamu')}
                         </Link>
                         <Link href="/admin" className="hover:text-foreground transition-colors">
-                            {t('nav.overview', 'Admin Console')}
+                            {t('nav.overview', 'Admin')}
                         </Link>
                         <Link href="/checkin" className="hover:text-foreground transition-colors">
-                            {t('nav.checkinDesk', 'Gate Scanner')}
+                            {t('nav.checkinDesk', 'Scanner')}
                         </Link>
                     </div>
                 </div>
