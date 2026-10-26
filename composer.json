@@ -7,6 +7,8 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "ext-gd": "*",
+        "ext-zip": "*",
         "inertiajs/inertia-laravel": "^3.5",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
@@ -79,6 +81,11 @@
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
+        "platform-check": false,
+        "platform": {
+            "ext-gd": "8.4",
+            "ext-zip": "8.4"
+        },
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
