@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\EventStatus;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
@@ -28,14 +29,19 @@ use Inertia\Inertia;
 Route::get('/', function () {
     try {
         /** @var Event|null $event */
-        $event = Event::with(['activities' => function ($q) {
-            $q->orderBy('starts_at');
-        }, 'competitions' => function ($q) {
-            $q->whereIn('status', ['setup', 'live', 'completed']);
-        }])
-            ->whereIn('status', ['ready', 'live'])
-            ->latest('start_date')
-            ->first();
+        $eventQuery = fn () => Event::with([
+            'activities' => fn ($q) => $q->orderBy('starts_at'),
+            'competitions' => fn ($q) => $q->whereIn('status', ['ready', 'live', 'completed']),
+        ]);
+
+        $event = $eventQuery()
+            ->where('status', EventStatus::Live)
+            ->latest('id')
+            ->first()
+            ?? $eventQuery()
+                ->whereIn('status', [EventStatus::Ready, EventStatus::Live])
+                ->latest('id')
+                ->first();
     } catch (Throwable) {
         $event = null;
     }
