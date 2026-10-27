@@ -25,13 +25,25 @@ import {
 
 interface AgendaProps {
     event?: { id: number; name: string };
+    events?: { id: number; name: string; slug: string; status: string }[];
     initialActivities?: ActivityItem[];
     availableSpeakers?: any[];
+    availableParticipants?: { id: string; name: string; category: string; organization: string; reference?: string }[];
 }
 
-export default function AgendaIndex({ event, initialActivities = [] }: AgendaProps) {
+export default function AgendaIndex({
+    event,
+    events = [],
+    initialActivities = [],
+    availableSpeakers = [],
+    availableParticipants = [],
+}: AgendaProps) {
     const { t } = useTranslation();
     const [activities, setActivities] = useState<ActivityItem[]>(initialActivities);
+
+    React.useEffect(() => {
+        setActivities(initialActivities);
+    }, [initialActivities]);
     const [selectedDay, setSelectedDay] = useState<1 | 2 | 3>(1);
     const [selectedLocation, setSelectedLocation] = useState<string>('all');
     const [selectedType, setSelectedType] = useState<string>('all');
@@ -57,6 +69,7 @@ export default function AgendaIndex({ event, initialActivities = [] }: AgendaPro
         router.post(
             '/agenda',
             {
+                event_id: event?.id,
                 title: saved.title,
                 description: saved.description,
                 venue: saved.location,
@@ -64,6 +77,8 @@ export default function AgendaIndex({ event, initialActivities = [] }: AgendaPro
                 starts_at: `${saved.date} ${saved.startTime}:00`,
                 ends_at: `${saved.date} ${saved.endTime}:00`,
                 capacity: saved.capacity,
+                is_online: saved.isOnline,
+                stream_url: saved.streamUrl,
             },
             {
                 preserveScroll: true,
@@ -105,67 +120,47 @@ export default function AgendaIndex({ event, initialActivities = [] }: AgendaPro
                 }
             />
 
+            {events && events.length > 0 && (
+                <div className="flex items-center gap-3 mb-6 p-3 bg-muted/40 rounded-lg border border-border">
+                    <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
+                        Pilih Event Target:
+                    </span>
+                    <select
+                        aria-label="Pilih Event Target"
+                        className="h-9 rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        value={event?.id || ''}
+                        onChange={(e) => {
+                            router.get('/agenda', { event_id: e.target.value }, { preserveState: false });
+                        }}
+                    >
+                        {events.map((ev) => (
+                            <option key={ev.id} value={ev.id}>
+                                {ev.name} ({ev.status})
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            )}
+
             {/* Metrics Row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                            {t('agenda.metricSessions', 'Total Scheduled Sessions')}
-                        </CardTitle>
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold font-mono text-foreground">{activities.length}</div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                            {t('agenda.metricSessionsNote', 'Across 3 event days')}
-                        </p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                            {t('agenda.metricEnrolled', 'Session Enrollments')}
-                        </CardTitle>
-                        <Users className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold font-mono text-foreground">{totalEnrolled.toLocaleString()}</div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                            {t('agenda.metricEnrolledNote', 'Pre-registered participants')}
-                        </p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                            {t('agenda.metricHybrid', 'Hybrid Online Streams')}
-                        </CardTitle>
-                        <Video className="h-4 w-4 text-primary" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold font-mono text-foreground">{totalHybrid}</div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                            {t('agenda.metricHybridNote', 'Encrypted stream tokens')}
-                        </p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                            {t('agenda.metricConflicts', 'Schedule Conflicts')}
-                        </CardTitle>
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold font-mono text-emerald-600">0</div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                            {t('agenda.metricConflictsNote', 'Speaker lock validated')}
-                        </p>
-                    </CardContent>
-                </Card>
+                {[
+                    { title: t('agenda.metricSessions', 'Total Scheduled Sessions'), icon: Calendar, value: activities.length, note: 'Across event days' },
+                    { title: t('agenda.metricEnrolled', 'Session Enrollments'), icon: Users, value: totalEnrolled.toLocaleString(), note: 'Pre-registered participants' },
+                    { title: t('agenda.metricHybrid', 'Hybrid Online Streams'), icon: Video, value: totalHybrid, note: 'Encrypted stream tokens', iconColor: 'text-primary' },
+                    { title: t('agenda.metricConflicts', 'Schedule Conflicts'), icon: CheckCircle2, value: '0', note: 'Speaker lock validated', color: 'text-emerald-600' },
+                ].map((m, i) => (
+                    <Card key={i}>
+                        <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                            <CardTitle className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{m.title}</CardTitle>
+                            <m.icon className={`h-4 w-4 ${m.iconColor || 'text-muted-foreground'}`} />
+                        </CardHeader>
+                        <CardContent>
+                            <div className={`text-2xl font-bold font-mono ${m.color || 'text-foreground'}`}>{m.value}</div>
+                            <p className="text-xs text-muted-foreground mt-1">{m.note}</p>
+                        </CardContent>
+                    </Card>
+                ))}
             </div>
 
             {/* Day Selector Tabs */}
@@ -259,6 +254,7 @@ export default function AgendaIndex({ event, initialActivities = [] }: AgendaPro
             <SessionEditorModal
                 open={isEditorOpen}
                 session={editingSession}
+                availableSpeakers={availableSpeakers}
                 onClose={() => setIsEditorOpen(false)}
                 onSave={handleSaveSession}
             />
@@ -266,6 +262,7 @@ export default function AgendaIndex({ event, initialActivities = [] }: AgendaPro
             <EnrollmentDrawer
                 open={drawerSession !== null}
                 session={drawerSession}
+                availableParticipants={availableParticipants}
                 onClose={() => setDrawerSession(null)}
             />
         </AdminLayout>

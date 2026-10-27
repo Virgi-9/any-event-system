@@ -9,21 +9,24 @@ interface SessionSpeakersSelectProps {
     selectedSpeakerIds: string[];
     onToggleSpeaker: (id: string) => void;
     hasSpeakerOverlap: boolean;
+    speakers?: { id: string; name: string; organization?: string }[];
 }
 
 export function SessionSpeakersSelect({
     selectedSpeakerIds,
     onToggleSpeaker,
     hasSpeakerOverlap,
+    speakers,
 }: SessionSpeakersSelectProps) {
     const { t } = useTranslation();
+    const list = speakers && speakers.length > 0 ? speakers : mockAvailableSpeakers;
 
     return (
         <div className="space-y-2">
             <div className="space-y-1.5">
                 <Label>{t('agenda.speakersSelectLabel', 'Assigned Keynote Speakers')}</Label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {mockAvailableSpeakers.map((spk) => {
+                    {list.map((spk) => {
                         const isSelected = selectedSpeakerIds.includes(spk.id);
                         return (
                             <button

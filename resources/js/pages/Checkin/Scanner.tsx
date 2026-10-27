@@ -21,6 +21,10 @@ import {
 import { ScanOutcome, buildOutcomesMap } from './components/scannerData';
 import { ScanOutcomeCard } from './components/ScanOutcomeCard';
 
+const QrCameraScanner = React.lazy(() =>
+    import('./components/QrCameraScanner').then((m) => ({ default: m.QrCameraScanner }))
+);
+
 interface CheckinScannerProps {
     event?: { id: string; name: string; slug: string } | null;
     checkinPoints?: { id: string; name: string; location?: string }[];
@@ -32,6 +36,7 @@ export default function CheckinScanner({
 }: CheckinScannerProps) {
     const { t } = useTranslation();
     const [outcome, setOutcome] = useState<ScanOutcome>('idle');
+    const [scanMode, setScanMode] = useState<'camera' | 'manual'>('manual');
     const [manualQuery, setManualQuery] = useState('');
     const [isScanning, setIsScanning] = useState(false);
     const [selectedPointId, setSelectedPointId] = useState<string>(
@@ -56,7 +61,7 @@ export default function CheckinScanner({
     };
 
     const handleRealScan = async (code: string) => {
-        if (!code.trim()) return;
+        if (!code.trim() || isScanning) return;
         setIsScanning(true);
         setDynamicGuest(null);
 
@@ -109,12 +114,12 @@ export default function CheckinScanner({
             <Head title="Staff Pass Scanner" />
 
             {/* Checkin Point Selector if available */}
-            {propCheckinPoints && propCheckinPoints.length > 1 && (
-                <div className="mb-3">
+            {propCheckinPoints && propCheckinPoints.length > 0 && (
+                <div className="mb-3 flex items-center justify-between gap-2">
                     <select
                         value={selectedPointId}
                         onChange={(e) => setSelectedPointId(e.target.value)}
-                        className="w-full h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                        className="flex-1 h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     >
                         {propCheckinPoints.map((cp) => (
                             <option key={cp.id} value={cp.id}>
@@ -122,27 +127,82 @@ export default function CheckinScanner({
                             </option>
                         ))}
                     </select>
+
+                    {selectedPointId && (
+                        <a
+                            href={`/checkin/${selectedPointId}/print`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="h-9 px-2.5 rounded-md border border-border bg-secondary hover:bg-secondary/80 text-xs text-secondary-foreground flex items-center shrink-0 font-medium"
+                            title="Cetak Daftar Hadir"
+                        >
+                            Cetak Hadir
+                        </a>
+                    )}
                 </div>
             )}
 
-            <div className="relative aspect-square w-full rounded-xl border border-border bg-black/90 flex flex-col items-center justify-center overflow-hidden mb-4 shadow-inner">
-                <div className="relative w-48 h-48 border-2 border-dashed border-white/60 rounded-lg flex items-center justify-center">
-                    <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-primary -mt-1 -ml-1" />
-                    <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-primary -mt-1 -mr-1" />
-                    <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-primary -mb-1 -ml-1" />
-                    <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-primary -mb-1 -mr-1" />
-
-                    {isScanning ? (
-                        <RefreshCw className="h-8 w-8 text-primary animate-spin" />
-                    ) : (
-                        <Camera className="h-8 w-8 text-white/40" />
-                    )}
-                </div>
-
-                <p className="text-xs text-white/70 mt-4 select-none">
-                    Point camera at participant QR pass
-                </p>
+            <div className="flex rounded-lg border border-border bg-muted/40 p-1 mb-3">
+                <button
+                    type="button"
+                    onClick={() => setScanMode('camera')}
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                        scanMode === 'camera'
+                            ? 'bg-background text-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                >
+                    Kamera Scanner
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setScanMode('manual')}
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                        scanMode === 'manual'
+                            ? 'bg-background text-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                >
+                    Pencarian Manual
+                </button>
             </div>
+
+            {scanMode === 'camera' ? (
+                <div className="mb-4">
+                    <React.Suspense
+                        fallback={
+                            <div className="flex flex-col items-center justify-center p-8 text-xs text-muted-foreground">
+                                <RefreshCw className="h-6 w-6 animate-spin text-primary mb-2" />
+                                Memuat kamera pemindai...
+                            </div>
+                        }
+                    >
+                        <QrCameraScanner
+                            onScan={(code) => handleRealScan(code)}
+                            onSwitchToManual={() => setScanMode('manual')}
+                        />
+                    </React.Suspense>
+                </div>
+            ) : (
+                <div className="relative aspect-square w-full rounded-xl border border-border bg-black/90 flex flex-col items-center justify-center overflow-hidden mb-4 shadow-inner">
+                    <div className="relative w-48 h-48 border-2 border-dashed border-white/60 rounded-lg flex items-center justify-center">
+                        <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-primary -mt-1 -ml-1" />
+                        <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-primary -mt-1 -mr-1" />
+                        <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-primary -mb-1 -ml-1" />
+                        <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-primary -mb-1 -mr-1" />
+
+                        {isScanning ? (
+                            <RefreshCw className="h-8 w-8 text-primary animate-spin" />
+                        ) : (
+                            <Search className="h-8 w-8 text-white/40" />
+                        )}
+                    </div>
+
+                    <p className="text-xs text-white/70 mt-4 select-none">
+                        Gunakan kolom input di bawah untuk pencarian manual
+                    </p>
+                </div>
+            )}
 
             <ScanOutcomeCard outcome={outcome} result={currentResult} />
 

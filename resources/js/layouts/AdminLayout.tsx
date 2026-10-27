@@ -16,6 +16,7 @@ import {
     FileSpreadsheet,
     FolderKanban,
     LogOut,
+    ShieldCheck,
 } from 'lucide-react';
 import { AdminHeader } from '@/components/AdminHeader';
 import { useTranslation } from '@/lib/i18n';
@@ -76,6 +77,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     const navItems = [
         { label: t('nav.overview', 'Overview'), href: '/admin', icon: LayoutDashboard },
         { label: t('nav.events', 'Events Hub'), href: '/events', icon: FolderKanban },
+        { label: t('nav.staff', 'Staff & Tim'), href: '/staff', icon: ShieldCheck },
         { label: t('nav.participants', 'Participants'), href: '/participants', icon: Users },
         { label: t('nav.importWizard', 'Import Wizard'), href: '/participants/import', icon: UploadCloud },
         { label: t('nav.agenda', 'Agenda & Sessions'), href: '/agenda', icon: Calendar },

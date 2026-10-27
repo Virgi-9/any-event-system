@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { router } from '@inertiajs/react';
 import { Sheet } from '@/components/ui/Sheet';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -12,6 +13,7 @@ interface EnrollmentDrawerProps {
     session: ActivityItem | null;
     open: boolean;
     onClose: () => void;
+    availableParticipants?: { id: string; name: string; category: string; organization: string }[];
 }
 
 interface EnrolledGuest {
@@ -22,32 +24,49 @@ interface EnrolledGuest {
     status: 'assigned' | 'confirmed' | 'waitlisted';
 }
 
-export function EnrollmentDrawer({ session, open, onClose }: EnrollmentDrawerProps) {
+export function EnrollmentDrawer({ session, open, onClose, availableParticipants }: EnrollmentDrawerProps) {
     const { t } = useTranslation();
     const [guests, setGuests] = useState<EnrolledGuest[]>([]);
-    const [newGuestName, setNewGuestName] = useState('');
+    const [selectedParticipantId, setSelectedParticipantId] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     React.useEffect(() => {
         if (session) {
             const list = ((session as any)?.enrolledGuests as EnrolledGuest[]) || [];
             setGuests(list);
+            setSelectedParticipantId('');
         }
     }, [session]);
 
     if (!session) return null;
 
     const handleAdd = () => {
-        if (!newGuestName.trim()) return;
-        const isFull = guests.filter((g) => g.status !== 'waitlisted').length >= session.capacity;
-        const newEntry: EnrolledGuest = {
-            id: `eg_${Date.now()}`,
-            name: newGuestName,
-            category: 'Regular',
-            organization: 'Independent Guest',
-            status: isFull ? 'waitlisted' : 'assigned',
-        };
-        setGuests((prev) => [newEntry, ...prev]);
-        setNewGuestName('');
+        if (!selectedParticipantId || !session) return;
+        setIsSubmitting(true);
+        router.post(
+            `/agenda/${session.id}/enroll`,
+            { event_participant_id: selectedParticipantId },
+            {
+                preserveScroll: true,
+                onFinish: () => setIsSubmitting(false),
+                onSuccess: () => {
+                    const found = availableParticipants?.find((p) => p.id === selectedParticipantId);
+                    if (found) {
+                        setGuests((prev) => [
+                            {
+                                id: found.id,
+                                name: found.name,
+                                category: found.category,
+                                organization: found.organization,
+                                status: 'confirmed',
+                            },
+                            ...prev,
+                        ]);
+                    }
+                    setSelectedParticipantId('');
+                },
+            }
+        );
     };
 
     return (
@@ -81,16 +100,34 @@ export function EnrollmentDrawer({ session, open, onClose }: EnrollmentDrawerPro
                     </div>
                 </div>
 
-                {/* Quick Add Form */}
-                <div className="flex gap-2">
-                    <Input
-                        placeholder={t('agenda.addParticipantPlaceholder', 'Quick assign participant by name...')}
-                        value={newGuestName}
-                        onChange={(e) => setNewGuestName(e.target.value)}
-                    />
-                    <Button variant="default" onClick={handleAdd}>
+                {/* Quick Add Form with Real Participants */}
+                <div className="flex flex-col sm:flex-row gap-2">
+                    {availableParticipants && availableParticipants.length > 0 ? (
+                        <select
+                            className="flex-1 h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            value={selectedParticipantId}
+                            onChange={(e) => setSelectedParticipantId(e.target.value)}
+                        >
+                            <option value="">-- Pilih Peserta Event untuk Didaftarkan --</option>
+                            {availableParticipants.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                    {p.name} ({p.category}) · {p.organization}
+                                </option>
+                            ))}
+                        </select>
+                    ) : (
+                        <Input
+                            placeholder={t('agenda.addParticipantPlaceholder', 'Belum ada peserta terdaftar di event ini...')}
+                            disabled
+                        />
+                    )}
+                    <Button
+                        variant="default"
+                        disabled={!selectedParticipantId || isSubmitting}
+                        onClick={handleAdd}
+                    >
                         <UserPlus className="mr-1.5 h-4 w-4" />
-                        {t('action.add', 'Assign')}
+                        {isSubmitting ? 'Mendaftarkan...' : t('action.add', 'Assign')}
                     </Button>
                 </div>
 

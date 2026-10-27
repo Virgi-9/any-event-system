@@ -1,13 +1,21 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 
+export interface FormFieldProps extends React.HTMLAttributes<HTMLDivElement> {
+    label?: string;
+    required?: boolean;
+}
+
 export function FormField({
     className,
+    label,
+    required,
     children,
     ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: FormFieldProps) {
     return (
         <div className={cn('flex flex-col space-y-1.5', className)} {...props}>
+            {label && <Label required={required}>{label}</Label>}
             {children}
         </div>
     );

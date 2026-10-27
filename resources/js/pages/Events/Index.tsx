@@ -9,6 +9,7 @@ import { EventItem } from '@/mock/events';
 import { EventCard } from './components/EventCard';
 import { EventEditorModal } from './components/EventEditorModal';
 import { EventDuplicateModal } from './components/EventDuplicateModal';
+import { RegistrationFormDrawer } from './components/RegistrationFormDrawer';
 import { useTranslation } from '@/lib/i18n';
 import {
     Plus,
@@ -35,12 +36,11 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
 
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('all');
-
     const [isEditorOpen, setIsEditorOpen] = useState(false);
     const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
-
     const [isDuplicateOpen, setIsDuplicateOpen] = useState(false);
     const [duplicatingEvent, setDuplicatingEvent] = useState<EventItem | null>(null);
+    const [activeEventForForms, setActiveEventForForms] = useState<EventItem | null>(null);
 
     const liveCount = events.filter((e) => e.status === 'live').length;
     const readyCount = events.filter((e) => e.status === 'ready').length;
@@ -55,20 +55,9 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
         return matchesStatus && matchesSearch;
     });
 
-    const handleOpenCreate = () => {
-        setEditingEvent(null);
-        setIsEditorOpen(true);
-    };
-
-    const handleOpenEdit = (event: EventItem) => {
-        setEditingEvent(event);
-        setIsEditorOpen(true);
-    };
-
-    const handleOpenDuplicate = (event: EventItem) => {
-        setDuplicatingEvent(event);
-        setIsDuplicateOpen(true);
-    };
+    const handleOpenCreate = () => { setEditingEvent(null); setIsEditorOpen(true); };
+    const handleOpenEdit = (event: EventItem) => { setEditingEvent(event); setIsEditorOpen(true); };
+    const handleOpenDuplicate = (event: EventItem) => { setDuplicatingEvent(event); setIsDuplicateOpen(true); };
 
     const handleSaveEvent = (saved: EventItem) => {
         // Backend sync via Inertia router
@@ -273,6 +262,7 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
                                 onEdit={handleOpenEdit}
                                 onDuplicate={handleOpenDuplicate}
                                 onDelete={handleDeleteEvent}
+                                onManageForms={(e) => setActiveEventForForms(e)}
                             />
                         ))}
                     </div>
@@ -291,6 +281,13 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
                 onClose={() => setIsDuplicateOpen(false)}
                 sourceEvent={duplicatingEvent}
                 onConfirmDuplicate={handleConfirmDuplicate}
+            />
+
+            <RegistrationFormDrawer
+                isOpen={activeEventForForms !== null}
+                onClose={() => setActiveEventForForms(null)}
+                eventId={activeEventForForms?.id || null}
+                eventName={activeEventForForms?.name || 'Event'}
             />
         </AdminLayout>
     );

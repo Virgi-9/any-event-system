@@ -28,7 +28,9 @@ class EventParticipant extends Model
             'rsvp_status' => RsvpStatus::class,
             'attendance_status' => AttendanceStatus::class,
             'custom_fields' => 'array',
+            'contact_snapshot' => 'array',
             'registered_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -75,5 +77,20 @@ class EventParticipant extends Model
     public function baggageItems(): HasMany
     {
         return $this->hasMany(BaggageItem::class);
+    }
+
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(ParticipantSession::class);
+    }
+
+    public function formResponses(): HasMany
+    {
+        return $this->hasMany(FormResponse::class);
+    }
+
+    public function activityEnrollments(): HasMany
+    {
+        return $this->hasMany(ActivityEnrollment::class);
     }
 }

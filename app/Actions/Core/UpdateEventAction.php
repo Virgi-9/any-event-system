@@ -6,8 +6,10 @@ namespace App\Actions\Core;
 
 use App\Enums\EventStatus;
 use App\Models\Client;
+use App\Models\Competition;
 use App\Models\Event;
 use App\Models\EventModule;
+use DomainException;
 use Illuminate\Support\Str;
 
 class UpdateEventAction
@@ -64,6 +66,14 @@ class UpdateEventAction
             $event->status = EventStatus::from($data['status']);
         }
 
+        if (! empty($data['timezone'])) {
+            $event->timezone = $data['timezone'];
+        }
+
+        if (isset($data['branding']) && is_array($data['branding'])) {
+            $event->branding = $data['branding'];
+        }
+
         $event->save();
 
         if (isset($data['modules']) && is_array($data['modules'])) {
@@ -78,14 +88,28 @@ class UpdateEventAction
 
             foreach ($moduleMapping as $frontendKey => $dbKey) {
                 if (isset($data['modules'][$frontendKey])) {
+                    $enabled = (bool) $data['modules'][$frontendKey];
+                    if (! $enabled && ! $this->canDisableModule($event, $dbKey)) {
+                        throw new DomainException("Modul [{$dbKey}] tidak dapat dinonaktifkan karena sedang memiliki operasi atau data aktif.");
+                    }
+
                     EventModule::updateOrCreate(
                         ['event_id' => $event->id, 'module_key' => $dbKey],
-                        ['is_enabled' => (bool) $data['modules'][$frontendKey]]
+                        ['is_enabled' => $enabled]
                     );
                 }
             }
         }
 
         return $event;
+    }
+
+    private function canDisableModule(Event $event, string $moduleKey): bool
+    {
+        return match ($moduleKey) {
+            'checkin' => ! $event->checkins()->exists(),
+            'tournaments' => ! Competition::where('event_id', $event->id)->where('status', '!=', 'draft')->exists(),
+            default => true,
+        };
     }
 }

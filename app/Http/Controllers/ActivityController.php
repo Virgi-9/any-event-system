@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Authorization\EventAuthorization;
 use App\Models\Activity;
 use App\Models\ActivityEnrollment;
 use App\Models\Event;
 use App\Models\EventParticipant;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,19 +19,24 @@ use Inertia\Response;
 
 class ActivityController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $event = Event::where('status', 'live')->latest()->first() ?? Event::latest()->first();
+        $allEvents = Event::orderBy('start_date', 'desc')->get(['id', 'name', 'slug', 'status']);
+        $eventId = $request->query('event_id');
+
+        $event = $eventId
+            ? Event::find($eventId)
+            : (Event::where('status', 'live')->latest()->first() ?? Event::latest()->first());
 
         if (! $event) {
             return Inertia::render('Agenda/Index', [
                 'event' => null,
+                'events' => [],
                 'activities' => [],
                 'availableSpeakers' => [],
+                'availableParticipants' => [],
             ]);
         }
-
-        $this->ensureDefaultActivities($event);
 
         $activities = Activity::with(['enrollments.eventParticipant.participant', 'enrollments.eventParticipant.category'])
             ->where('event_id', $event->id)
@@ -43,7 +50,7 @@ class ActivityController extends Controller
                     'id' => (string) $act->id,
                     'reference' => 'ACT-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT),
                     'title' => $act->title,
-                    'description' => $act->description ?? 'Sesi kegiatan resmi dalam rangkaian agenda acara.',
+                    'description' => $act->description ?? '',
                     'day' => $start->day > 10 ? 2 : 1,
                     'date' => $start->format('Y-m-d'),
                     'startTime' => $start->format('H:i'),
@@ -53,46 +60,67 @@ class ActivityController extends Controller
                     'capacity' => $act->capacity ?? 100,
                     'enrolledCount' => $act->enrollments->count(),
                     'waitlistCount' => 0,
-                    'isOnline' => false,
-                    'streamUrl' => null,
+                    'isOnline' => ! empty($act->online_access),
+                    'streamUrl' => $act->online_access,
                     'isEncryptedSecret' => false,
                     'attendanceMethod' => 'staff_verified',
-                    'publicationStatus' => 'published',
+                    'publicationStatus' => $act->status ?? 'published',
                     'speakers' => $act->speaker ? [
                         [
                             'id' => 'spk_'.$act->id,
                             'name' => $act->speaker,
-                            'organization' => 'Komite Pelaksana Acara',
+                            'organization' => 'Speaker',
                         ],
                     ] : [],
                     'enrolledGuests' => $act->enrollments->map(fn ($enr) => [
                         'id' => (string) $enr->id,
                         'name' => $enr->eventParticipant?->participant?->name ?? 'Peserta '.$enr->event_participant_id,
-                        'category' => $enr->eventParticipant?->category?->name ?? 'Kontingen',
-                        'organization' => $enr->eventParticipant?->participant?->organization ?? 'AASC 2026',
-                        'status' => 'confirmed',
+                        'category' => $enr->eventParticipant?->category?->name ?? 'General',
+                        'organization' => $enr->eventParticipant?->participant?->organization ?? '-',
+                        'status' => $enr->status ?? 'confirmed',
                     ])->values()->all(),
                 ];
             });
+
+        $realParticipants = EventParticipant::with('participant', 'category')
+            ->where('event_id', $event->id)
+            ->get();
+
+        $availableSpeakers = $realParticipants->map(fn ($ep) => [
+            'id' => (string) $ep->id,
+            'name' => $ep->participant?->name ?? 'Participant',
+            'organization' => $ep->participant?->organization ?? ($ep->category?->name ?? 'Delegasi'),
+        ])->values()->all();
+
+        $availableParticipants = $realParticipants->map(fn ($ep) => [
+            'id' => (string) $ep->id,
+            'name' => $ep->participant?->name ?? 'Unknown',
+            'category' => $ep->category?->name ?? 'Regular',
+            'organization' => $ep->participant?->organization ?? '-',
+            'reference' => $ep->registration_number,
+        ])->values()->all();
 
         return Inertia::render('Agenda/Index', [
             'event' => [
                 'id' => $event->id,
                 'name' => $event->name,
             ],
+            'events' => $allEvents->map(fn ($e) => [
+                'id' => $e->id,
+                'name' => $e->name,
+                'slug' => $e->slug,
+                'status' => $e->status instanceof \BackedEnum ? $e->status->value : (string) $e->status,
+            ]),
             'initialActivities' => $activities,
-            'availableSpeakers' => [
-                ['id' => 'spk_01', 'name' => 'Budi Santoso', 'organization' => 'Ketua Panitia Pelaksana AASC 2026'],
-                ['id' => 'spk_02', 'name' => 'Wasit Resmi Perbasi', 'organization' => 'Komisi Wasit & Perangkat Pertandingan'],
-                ['id' => 'spk_03', 'name' => 'Coach Alex Pratama', 'organization' => 'Pelatih Kepala & Evaluator Taktik'],
-                ['id' => 'spk_04', 'name' => 'dr. Dian Permata', 'organization' => 'Koordinator Medis Lapangan'],
-            ],
+            'availableSpeakers' => $availableSpeakers,
+            'availableParticipants' => $availableParticipants,
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
+            'event_id' => 'nullable|exists:events,id',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
             'venue' => 'nullable|string|max:255',
@@ -100,9 +128,12 @@ class ActivityController extends Controller
             'starts_at' => 'required|date',
             'ends_at' => 'required|date|after_or_equal:starts_at',
             'capacity' => 'nullable|integer|min:1',
+            'is_online' => 'nullable|boolean',
+            'stream_url' => 'nullable|string|max:500',
         ]);
 
-        $event = Event::where('status', 'live')->latest()->first() ?? Event::latest()->first();
+        $eventId = $validated['event_id'] ?? null;
+        $event = $eventId ? Event::find($eventId) : (Event::where('status', 'live')->latest()->first() ?? Event::latest()->first());
         if (! $event) {
             return back()->withErrors(['event' => 'Tidak ada event aktif yang ditemukan.']);
         }
@@ -116,6 +147,9 @@ class ActivityController extends Controller
             'starts_at' => $validated['starts_at'],
             'ends_at' => $validated['ends_at'],
             'capacity' => $validated['capacity'] ?? 100,
+            'visibility' => 'public',
+            'status' => 'published',
+            'online_access' => ! empty($validated['is_online']) ? ($validated['stream_url'] ?? null) : null,
         ]);
 
         return back()->with('success', 'Sesi agenda berhasil ditambahkan ke database.');
@@ -160,69 +194,69 @@ class ActivityController extends Controller
         });
     }
 
-    private function ensureDefaultActivities(Event $event): void
+    /**
+     * FR-A03: Reveal streaming URL/secret only to authorized eligible attendees or staff.
+     */
+    public function getOnlineAccess(Activity $activity, Request $request): JsonResponse
     {
-        if (Activity::where('event_id', $event->id)->count() > 0) {
-            return;
+        $user = $request->user();
+        $participantId = $request->session()->get('portal_participant_id');
+
+        $isAuthorizedStaff = $user && EventAuthorization::can($user, $activity->event, 'events.manage');
+        $isEnrolledParticipant = false;
+
+        if ($participantId) {
+            $isEnrolledParticipant = ActivityEnrollment::where('activity_id', $activity->id)
+                ->where('event_participant_id', $participantId)
+                ->exists();
         }
 
-        $now = now()->setTime(9, 0);
-
-        $defaultSchedule = [
-            [
-                'title' => 'Opening Ceremony & Registrasi Kontingen',
-                'description' => 'Pembukaan resmi AASC 2026, sambutan dewan juri, dan verifikasi berkas kontingen.',
-                'speaker' => 'Budi Santoso',
-                'venue' => 'Main Stage',
-                'starts_at' => $now->copy(),
-                'ends_at' => $now->copy()->addMinutes(90),
-                'capacity' => 200,
-            ],
-            [
-                'title' => 'Semifinal Turnamen Basket AASC (SF-01 & SF-02)',
-                'description' => 'Babak gugur semifinal mempertemukan 4 tim terbaik ke babak final.',
-                'speaker' => 'Wasit Resmi Perbasi',
-                'venue' => 'Arena Stage',
-                'starts_at' => $now->copy()->addHours(2),
-                'ends_at' => $now->copy()->addHours(5),
-                'capacity' => 150,
-            ],
-            [
-                'title' => 'Workshop Strategi Pertandingan & Sportivitas',
-                'description' => 'Sesi taktik dan pendalaman aturan FIBA untuk kapten tim dan pelatih.',
-                'speaker' => 'Coach Alex Pratama',
-                'venue' => 'Breakout Room A',
-                'starts_at' => $now->copy()->addHours(5)->addMinutes(30),
-                'ends_at' => $now->copy()->addHours(7),
-                'capacity' => 60,
-            ],
-            [
-                'title' => 'Grand Final Basket & Awarding Ceremony',
-                'description' => 'Pertandingan puncak perebutan juara 1 dan penyerahan piala serta medali.',
-                'speaker' => 'Budi Santoso',
-                'venue' => 'Main Stage',
-                'starts_at' => $now->copy()->addHours(7)->addMinutes(30),
-                'ends_at' => $now->copy()->addHours(9)->addMinutes(30),
-                'capacity' => 250,
-            ],
-        ];
-
-        foreach ($defaultSchedule as $act) {
-            $created = Activity::create([
-                'event_id' => $event->id,
-                ...$act,
-            ]);
-
-            // Auto-enroll a few participants for real count
-            $participants = EventParticipant::where('event_id', $event->id)->take(8)->get();
-            foreach ($participants as $ep) {
-                ActivityEnrollment::firstOrCreate([
-                    'activity_id' => $created->id,
-                    'event_participant_id' => $ep->id,
-                ], [
-                    'enrolled_at' => now(),
-                ]);
-            }
+        if (! $isAuthorizedStaff && ! $isEnrolledParticipant) {
+            return response()->json([
+                'error' => 'Anda tidak memiliki hak akses atau belum terdaftar pada sesi ini.',
+            ], 403);
         }
+
+        return response()->json([
+            'title' => $activity->title,
+            'online_access' => $activity->online_access ?? 'https://stream.internal.alamtri.id/live/session-'.$activity->id,
+            'starts_at' => $activity->starts_at?->toISOString(),
+            'ends_at' => $activity->ends_at?->toISOString(),
+        ]);
+    }
+
+    /**
+     * FR-A04: Record participant portal online self-check-in.
+     */
+    public function selfCheckin(Activity $activity, Request $request): JsonResponse
+    {
+        $participantId = $request->session()->get('portal_participant_id');
+        if (! $participantId) {
+            return response()->json(['error' => 'Sesi portal tidak valid.'], 401);
+        }
+
+        $ep = EventParticipant::find($participantId);
+        if (! $ep) {
+            return response()->json(['error' => 'Data peserta tidak ditemukan.'], 404);
+        }
+
+        $enrollment = ActivityEnrollment::firstOrCreate([
+            'activity_id' => $activity->id,
+            'event_participant_id' => $ep->id,
+        ], [
+            'enrolled_at' => now(),
+            'status' => 'confirmed',
+        ]);
+
+        $enrollment->update([
+            'attended_at' => now(),
+            'status' => 'confirmed',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kehadiran online mandiri berhasil dicatat.',
+            'attended_at' => $enrollment->attended_at->toISOString(),
+        ]);
     }
 }

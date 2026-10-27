@@ -1,5 +1,5 @@
 import React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/components/ui/Button';
@@ -55,7 +55,11 @@ const MODEL_LABEL: Record<string, string> = { head_to_head: 'Head-to-Head', mult
 
 export default function PublicLanding({ event, activities = [], competitions = [] }: LandingProps) {
     const { t } = useTranslation();
-    const eventTitle = event?.name || 'Event Management System Adaro-Alamtri';
+    const { currentEvent } = usePage<{
+        currentEvent?: { id: string; name: string; slug: string; client: string } | null;
+    }>().props;
+    const activeSlug = event?.slug || currentEvent?.slug;
+    const eventTitle = event?.name || currentEvent?.name || 'Event Management System Adaro-Alamtri';
     const eventDesc = event?.description || t('landing.heroSubtitle', 'Sistem manajemen operasional acara internal, kompetisi olahraga, agenda sesi, dan presensi kedatangan.');
 
     return (
@@ -137,13 +141,19 @@ export default function PublicLanding({ event, activities = [], competitions = [
                                     {t('landing.openPass', 'Buka Tiket Digital')}
                                 </Button>
                             </Link>
-                            {activities.length > 0 && (
+                            {activities.length > 0 ? (
                                 <a href="#schedule" className="w-full sm:w-auto">
                                     <Button variant="secondary" size="lg" className="w-full sm:w-auto justify-center">
                                         {t('landing.browseSchedule', 'Lihat Jadwal Kegiatan')}
                                     </Button>
                                 </a>
-                            )}
+                            ) : activeSlug ? (
+                                <Link href={`/e/${activeSlug}/agenda`} className="w-full sm:w-auto">
+                                    <Button variant="secondary" size="lg" className="w-full sm:w-auto justify-center">
+                                        {t('landing.browseSchedule', 'Lihat Agenda Publik')}
+                                    </Button>
+                                </Link>
+                            ) : null}
                         </div>
                     </div>
                 </section>

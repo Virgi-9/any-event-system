@@ -15,7 +15,7 @@ class IssueParticipantAccessTokenAction
      *
      * @return array{token: string, url: string}
      */
-    public function execute(EventParticipant $eventParticipant, int $validDays = 7): array
+    public function execute(EventParticipant $eventParticipant, int $validDays = 7, string $purpose = 'portal_login'): array
     {
         $plainToken = Str::random(40);
         $tokenHash = hash('sha256', $plainToken);
@@ -23,6 +23,7 @@ class IssueParticipantAccessTokenAction
         ParticipantAccessToken::create([
             'event_participant_id' => $eventParticipant->id,
             'token_hash' => $tokenHash,
+            'purpose' => $purpose,
             'expires_at' => now()->addDays($validDays),
             'last_used_at' => null,
         ]);

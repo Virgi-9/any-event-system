@@ -61,6 +61,7 @@ class CheckinScannerController extends Controller
         $validated = $request->validate([
             'pass_code' => 'required|string',
             'checkin_point_id' => 'nullable',
+            'request_key' => 'nullable|string|max:255',
         ]);
 
         $checkinPoint = null;
@@ -93,7 +94,12 @@ class CheckinScannerController extends Controller
             'password' => bcrypt('password123'),
         ]);
 
-        $result = $action->execute($validated['pass_code'], $checkinPoint, $scanner);
+        $result = $action->execute(
+            $validated['pass_code'],
+            $checkinPoint,
+            $scanner,
+            $validated['request_key'] ?? null
+        );
 
         return response()->json([
             'status' => $result['status']->value,
@@ -142,5 +148,45 @@ class CheckinScannerController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         }
+    }
+
+    public function printList(CheckinPoint $checkinPoint, Request $request): Response
+    {
+        $event = $checkinPoint->event;
+
+        $participants = EventParticipant::with(['participant', 'category', 'checkins' => function ($q) use ($checkinPoint) {
+            $q->where('checkin_point_id', $checkinPoint->id)->latest('scanned_at');
+        }])
+            ->where('event_id', $event->id)
+            ->get()
+            ->map(fn (EventParticipant $ep) => [
+                'id' => (string) $ep->id,
+                'reference' => $ep->registration_number ?? "EP-{$ep->id}",
+                'name' => $ep->participant?->name ?? 'Unknown',
+                'organization' => $ep->participant?->organization ?? '-',
+                'category' => $ep->category?->name ?? 'General',
+                'checkedIn' => $ep->attendance_status === AttendanceStatus::CheckedIn,
+                'checkedInAt' => $ep->checkins->first()?->scanned_at?->format('H:i') ?? null,
+            ])
+            ->sortBy([
+                ['checkedIn', 'asc'],
+                ['name', 'asc'],
+            ])
+            ->values()
+            ->all();
+
+        return Inertia::render('Checkin/PrintList', [
+            'event' => [
+                'name' => $event->name,
+                'client' => $event->client?->name ?? 'Penyelenggara',
+            ],
+            'checkinPoint' => [
+                'id' => (string) $checkinPoint->id,
+                'name' => $checkinPoint->name,
+                'location' => $checkinPoint->location ?? 'Main Entrance',
+            ],
+            'participants' => $participants,
+            'printedAt' => now()->format('d M Y, H:i T'),
+        ]);
     }
 }

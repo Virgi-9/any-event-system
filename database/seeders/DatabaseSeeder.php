@@ -12,6 +12,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             InitialEventSeeder::class,
+            PermissionSeeder::class,
+            AascAlamtriRealDataSeeder::class,
         ]);
     }
 }

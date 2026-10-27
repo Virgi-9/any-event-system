@@ -19,7 +19,19 @@ class CheckinPoint extends Model
     {
         return [
             'is_active' => 'boolean',
+            'opens_at' => 'datetime',
+            'closes_at' => 'datetime',
         ];
+    }
+
+    public function activity(): BelongsTo
+    {
+        return $this->belongsTo(Activity::class);
+    }
+
+    public function scanAttempts(): HasMany
+    {
+        return $this->hasMany(ScanAttempt::class);
     }
 
     public function event(): BelongsTo
