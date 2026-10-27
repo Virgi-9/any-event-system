@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\EventStatus;
+use App\Enums\MatchStatus;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
@@ -32,6 +33,11 @@ Route::get('/', function () {
         $eventQuery = fn () => Event::with([
             'activities' => fn ($q) => $q->orderBy('starts_at'),
             'competitions' => fn ($q) => $q->whereIn('status', ['ready', 'live', 'completed']),
+            'competitions.stages.matches' => fn ($q) => $q->with([
+                'slots.entry',
+                'resultSubmissions.lines',
+                'resultConfirmations',
+            ])->orderByDesc('round_number')->orderBy('reference'),
         ]);
 
         $event = $eventQuery()
@@ -47,7 +53,55 @@ Route::get('/', function () {
     }
 
     if (! $event) {
-        return Inertia::render('Public/Landing', ['event' => null]);
+        return Inertia::render('Public/Landing', [
+            'event' => null,
+            'activities' => [],
+            'competitions' => [],
+            'featuredMatches' => [],
+        ]);
+    }
+
+    $featuredMatches = [];
+    foreach ($event->competitions as $comp) {
+        foreach ($comp->stages as $stage) {
+            foreach ($stage->matches as $match) {
+                $sub = $match->resultSubmissions->first();
+                $slotA = $match->slots->firstWhere('slot_number', 1);
+                $slotB = $match->slots->firstWhere('slot_number', 2);
+                $entryA = $slotA?->entry;
+                $entryB = $slotB?->entry;
+                $lineA = $sub?->lines->firstWhere('entry_id', $entryA?->id);
+                $lineB = $sub?->lines->firstWhere('entry_id', $entryB?->id);
+
+                $roundLabel = match (true) {
+                    str_starts_with($match->reference, 'FNL') => 'Grand Final',
+                    str_starts_with($match->reference, 'P34') => 'Perebutan Juara 3 & 4',
+                    str_starts_with($match->reference, 'SMF-01') => 'Semifinal 1',
+                    str_starts_with($match->reference, 'SMF-02') => 'Semifinal 2',
+                    default => 'Match '.$match->reference,
+                };
+
+                $featuredMatches[] = [
+                    'id' => $match->id,
+                    'reference' => $match->reference,
+                    'competition_name' => $comp->name,
+                    'game_label' => $comp->game_label,
+                    'round_label' => $roundLabel,
+                    'status' => $match->status instanceof MatchStatus ? $match->status->value : (string) $match->status,
+                    'note' => $match->resultConfirmations->first()?->reason,
+                    'team_a' => [
+                        'name' => $entryA?->display_name ?? 'TBD',
+                        'score' => $lineA ? (int) $lineA->points : null,
+                        'is_winner' => $lineA?->outcome === 'win',
+                    ],
+                    'team_b' => [
+                        'name' => $entryB?->display_name ?? 'TBD',
+                        'score' => $lineB ? (int) $lineB->points : null,
+                        'is_winner' => $lineB?->outcome === 'win',
+                    ],
+                ];
+            }
+        }
     }
 
     return Inertia::render('Public/Landing', [
@@ -75,6 +129,7 @@ Route::get('/', function () {
             'model' => $c->model,
             'status' => $c->status,
         ])->values(),
+        'featuredMatches' => $featuredMatches,
     ]);
 })->name('home');
 Route::get('/e/{slug}', [PublicEventController::class, 'show'])->name('public.event');

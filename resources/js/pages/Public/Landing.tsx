@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Calendar, MapPin, QrCode, Clock, Trophy, Radio, ArrowRight } from 'lucide-react';
+import { MatchSpotlight, type FeaturedMatch } from '@/components/MatchSpotlight';
 
 interface Activity {
     id: number;
@@ -38,6 +39,7 @@ interface LandingProps {
     event: EventData | null;
     activities?: Activity[];
     competitions?: Competition[];
+    featuredMatches?: FeaturedMatch[];
 }
 
 function fmtTime(iso: string | null): string {
@@ -53,7 +55,7 @@ function fmtDate(iso: string | null): string {
 const STATUS_LABEL: Record<string, string> = { ready: 'Segera Dimulai', live: 'LIVE EVENT', completed: 'Selesai', setup: 'Persiapan' };
 const MODEL_LABEL: Record<string, string> = { head_to_head: 'Head-to-Head', multi_entrant_lobby: 'Multi Entrant', ranked_performance: 'Ranked' };
 
-export default function PublicLanding({ event, activities = [], competitions = [] }: LandingProps) {
+export default function PublicLanding({ event, activities = [], competitions = [], featuredMatches = [] }: LandingProps) {
     const { t } = useTranslation();
     const { currentEvent } = usePage<{
         currentEvent?: { id: string; name: string; slug: string; client: string } | null;
@@ -237,6 +239,11 @@ export default function PublicLanding({ event, activities = [], competitions = [
                             </div>
                         </div>
                     </section>
+                )}
+
+                {/* Cuplikan Sorotan Laga & Hasil Pertandingan */}
+                {featuredMatches.length > 0 && (
+                    <MatchSpotlight matches={featuredMatches} />
                 )}
 
                 {/* Akses Tiket & Verifikasi */}
