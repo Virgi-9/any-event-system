@@ -150,7 +150,7 @@ Route::get('/portal/redeem', [ParticipantPortalController::class, 'redeem'])->na
 Route::post('/portal/rsvp', [ParticipantPortalController::class, 'rsvp'])->name('portal.rsvp');
 Route::post('/portal/logout', [ParticipantPortalController::class, 'logout'])->name('portal.logout');
 
-// Jonni's Domain 01: Core & Dashboard
+// Admin dashboard & event management
 Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
 
 // Staff Management
@@ -172,7 +172,7 @@ Route::post('/events/{event}/forms', [RegistrationFormController::class, 'store'
 Route::put('/events/{event}/forms/{form}', [RegistrationFormController::class, 'update'])->name('events.forms.update');
 Route::post('/events/{event}/forms/{form}/toggle', [RegistrationFormController::class, 'toggle'])->name('events.forms.toggle');
 
-// Jonni's Domain 02: Participants & 5-Step Import
+// Participants, import wizard & bulk operations
 Route::get('/participants', [ParticipantController::class, 'index'])->name('participants.index')->middleware('event.module:participants');
 Route::post('/participants', [ParticipantController::class, 'store'])->name('participants.store')->middleware('event.module:participants');
 Route::post('/participants/{eventParticipant}/token', [ParticipantController::class, 'issuePortalToken'])->name('participants.token');
@@ -185,7 +185,7 @@ Route::post('/api/participants/import/{batch}/map', [ParticipantImportController
 Route::post('/api/participants/import/{batch}/commit', [ParticipantImportController::class, 'commit'])->name('api.participants.import.commit')->middleware('event.module:participants');
 Route::post('/api/participants/import/commit-dataset', [ParticipantImportController::class, 'commitDirect'])->name('api.participants.import.commit-dataset')->middleware('event.module:participants');
 
-// Jonni's Domain 03: Scanner & Check-in Point API
+// Check-in scanner & attendance correction API
 Route::get('/checkin', [CheckinScannerController::class, 'index'])->name('checkin.scanner')->middleware('event.module:checkin');
 Route::get('/checkin/{checkinPoint}/print', [CheckinScannerController::class, 'printList'])->name('checkin.print');
 Route::post('/api/checkin/scan', [CheckinScannerController::class, 'scan'])->name('api.checkin.scan')->middleware('event.module:checkin');
@@ -212,7 +212,7 @@ Route::middleware('auth')->group(function (): void {
     });
 });
 
-// Raffa's Domain 05, 06, 07: Competitions, Communications, Reports
+// Competitions, communications & reports (event-scoped, auth required)
 Route::middleware('auth')->group(function (): void {
     Route::get('/competitions', [CompetitionController::class, 'selectEvent'])->name('competitions.select-event');
     Route::prefix('/events/{event}/competitions')->middleware('event.module:tournaments')->name('competitions.')->group(function (): void {
