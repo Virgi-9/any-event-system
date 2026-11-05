@@ -176,8 +176,7 @@ export default function PortalIndex({
                     <div className="flex gap-2">
                         <Button
                             variant={isAttending ? 'default' : 'outline'}
-                            size="sm"
-                            className="flex-1 gap-1"
+                            className="flex-1 gap-1 min-h-[44px]"
                             disabled={isSubmittingRsvp}
                             onClick={() => handleRsvp('accepted')}
                         >
@@ -186,8 +185,7 @@ export default function PortalIndex({
                         </Button>
                         <Button
                             variant={guest.rsvpStatus === 'declined' ? 'secondary' : 'outline'}
-                            size="sm"
-                            className="flex-1 gap-1"
+                            className="flex-1 gap-1 min-h-[44px]"
                             disabled={isSubmittingRsvp}
                             onClick={() => handleRsvp('declined')}
                         >

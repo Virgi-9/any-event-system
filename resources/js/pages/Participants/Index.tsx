@@ -120,7 +120,7 @@ export default function ParticipantsIndex({
                     />
                 </div>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 sm:pb-0">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 sm:pb-0 no-scrollbar">
                     <Filter className="h-4 w-4 text-muted-foreground hidden sm:block shrink-0" />
                     {categoryList.map((cat) => (
                         <Button
@@ -128,7 +128,7 @@ export default function ParticipantsIndex({
                             variant={selectedCategory === cat ? 'default' : 'outline'}
                             size="sm"
                             onClick={() => setSelectedCategory(cat)}
-                            className="text-xs h-8 shrink-0"
+                            className="text-xs min-h-[44px] shrink-0"
                         >
                             {cat === 'all' ? t('participants.filterAll', 'All Categories') : cat}
                         </Button>

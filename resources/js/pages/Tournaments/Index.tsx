@@ -96,13 +96,13 @@ export default function TournamentsIndex({
             />
 
             {availableCategories && availableCategories.length > 0 && (
-                <div className="flex items-center gap-2 mb-4 p-1 bg-muted/40 rounded-lg border border-border w-fit">
+                <div className="flex flex-wrap items-center gap-2 mb-4 p-1 bg-muted/40 rounded-lg border border-border">
                     {availableCategories.map((cat) => (
                         <button
                             key={cat.key}
                             type="button"
                             onClick={() => router.get(`/events/${event.id}/competitions`, { competition: cat.key }, { preserveState: false })}
-                            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                            className={`min-h-[44px] px-3 rounded-md text-xs font-semibold transition-all ${
                                 selectedCategory === cat.key
                                     ? 'bg-primary text-primary-foreground shadow-sm'
                                     : 'text-muted-foreground hover:text-foreground'
