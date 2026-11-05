@@ -127,7 +127,7 @@ export default function AgendaIndex({
                     </span>
                     <select
                         aria-label="Pilih Event Target"
-                        className="h-9 rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="min-h-[44px] rounded-md border border-input bg-card px-3 text-xs font-medium text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         value={event?.id || ''}
                         onChange={(e) => {
                             router.get('/agenda', { event_id: e.target.value }, { preserveState: false });
@@ -191,7 +191,7 @@ export default function AgendaIndex({
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
                     <select
                         aria-label="Filter by venue stage"
-                        className="h-10 sm:h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring w-full sm:w-auto"
+                        className="min-h-[44px] sm:h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring w-full sm:w-auto"
                         value={selectedLocation}
                         onChange={(e) => setSelectedLocation(e.target.value)}
                     >
@@ -205,7 +205,7 @@ export default function AgendaIndex({
 
                     <select
                         aria-label="Filter by activity format"
-                        className="h-10 sm:h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring w-full sm:w-auto"
+                        className="min-h-[44px] sm:h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring w-full sm:w-auto"
                         value={selectedType}
                         onChange={(e) => setSelectedType(e.target.value)}
                     >

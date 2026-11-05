@@ -136,7 +136,7 @@ export default function StaffIndex({
                                         <TableCell className="text-right">
                                             <Button
                                                 variant="outline"
-                                                size="sm"
+                                                className="min-h-[44px] text-xs"
                                                 onClick={() => setActiveUserForDrawer(staff)}
                                             >
                                                 <UserCog className="mr-1.5 h-3.5 w-3.5" />

@@ -225,7 +225,7 @@ export default function EventsIndex({ events: initialEvents = [] }: EventsIndexP
                         <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
-                            className="w-full sm:w-auto h-9 rounded-md border border-input bg-card px-3 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                            className="w-full sm:w-auto min-h-[44px] sm:h-9 rounded-md border border-input bg-card px-3 text-xs sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                         >
                             <option value="all">{t('events.filterAllStatus', 'All Lifecycles')}</option>
                             <option value="live">Live Only</option>
