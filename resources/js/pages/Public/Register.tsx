@@ -96,7 +96,7 @@ export default function Register() {
                         <LanguageToggle />
                         <ThemeToggle />
                         <Link href="/" className="ml-1">
-                            <Button variant="ghost" size="sm" className="gap-1 text-xs h-8">
+                            <Button variant="ghost" size="sm" className="gap-1 text-xs min-h-[44px]">
                                 <ArrowLeft className="h-3.5 w-3.5" />
                                 <span className="hidden sm:inline">Back to Overview</span>
                             </Button>

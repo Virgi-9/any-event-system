@@ -91,6 +91,11 @@ export default function PublicLanding({ event, activities = [], competitions = [
                                 {t('nav.myPass', 'My Pass')}
                             </Button>
                         </Link>
+                        <Link href="/portal" className="sm:hidden">
+                            <Button variant="default" size="icon" aria-label={t('nav.myPass', 'My Pass')}>
+                                <QrCode className="h-4 w-4" />
+                            </Button>
+                        </Link>
                         <LanguageToggle />
                     </div>
                 </div>

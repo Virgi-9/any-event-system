@@ -119,7 +119,7 @@ export default function CheckinScanner({
                     <select
                         value={selectedPointId}
                         onChange={(e) => setSelectedPointId(e.target.value)}
-                        className="flex-1 h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                        className="flex-1 h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring min-h-[44px]"
                     >
                         {propCheckinPoints.map((cp) => (
                             <option key={cp.id} value={cp.id}>
@@ -133,7 +133,7 @@ export default function CheckinScanner({
                             href={`/checkin/${selectedPointId}/print`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="h-9 px-2.5 rounded-md border border-border bg-secondary hover:bg-secondary/80 text-xs text-secondary-foreground flex items-center shrink-0 font-medium"
+                            className="h-9 px-2.5 rounded-md border border-border bg-secondary hover:bg-secondary/80 text-xs text-secondary-foreground flex items-center shrink-0 font-medium min-h-[44px]"
                             title="Cetak Daftar Hadir"
                         >
                             Cetak Hadir
@@ -146,7 +146,7 @@ export default function CheckinScanner({
                 <button
                     type="button"
                     onClick={() => setScanMode('camera')}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                    className={`flex-1 min-h-[44px] text-xs font-semibold rounded-md transition-colors ${
                         scanMode === 'camera'
                             ? 'bg-background text-foreground shadow-xs'
                             : 'text-muted-foreground hover:text-foreground'
@@ -157,7 +157,7 @@ export default function CheckinScanner({
                 <button
                     type="button"
                     onClick={() => setScanMode('manual')}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                    className={`flex-1 min-h-[44px] text-xs font-semibold rounded-md transition-colors ${
                         scanMode === 'manual'
                             ? 'bg-background text-foreground shadow-xs'
                             : 'text-muted-foreground hover:text-foreground'
