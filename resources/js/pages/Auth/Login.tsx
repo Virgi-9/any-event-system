@@ -53,7 +53,7 @@ export default function Login({ status }: LoginProps) {
                         <Link href="/">
                             <button
                                 type="button"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
                             >
                                 <ArrowLeft className="h-3.5 w-3.5" />
                                 <span className="hidden sm:inline">{t('action.back', 'Kembali')}</span>
@@ -65,9 +65,9 @@ export default function Login({ status }: LoginProps) {
 
             {/* Split Card Container (Mengikuti struktur form.css dengan token warna design.md) */}
             <main className="flex-1 flex items-center justify-center p-4 sm:p-6 my-auto">
-                <div className="w-full max-w-[850px] min-h-[520px] bg-card border border-border rounded-xl shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2 relative">
+                <div className="w-full max-w-[850px] bg-card border border-border rounded-xl shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2 relative">
                     {/* Panel Kiri: Informasi Sambutan & Peran (Latar Netral Muted) */}
-                    <div className="bg-muted/40 text-foreground p-8 sm:p-10 flex flex-col justify-between border-b md:border-b-0 md:border-r border-border order-2 md:order-1 relative">
+                    <div className="bg-muted/40 text-foreground p-5 sm:p-10 flex flex-col justify-between border-b md:border-b-0 md:border-r border-border order-2 md:order-1 relative">
                         <div className="space-y-6">
                             <div className="flex items-center gap-3">
                                 <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-black text-[10px] shadow-xs">
@@ -123,7 +123,7 @@ export default function Login({ status }: LoginProps) {
                     </div>
 
                     {/* Panel Kanan: Form Login (Latar Card dengan Aksen Lime Primary) */}
-                    <div className="bg-card text-card-foreground p-8 sm:p-10 flex flex-col justify-center order-1 md:order-2 relative">
+                    <div className="bg-card text-card-foreground p-5 sm:p-10 flex flex-col justify-center order-1 md:order-2 relative">
                         <div className="w-full max-w-sm mx-auto space-y-6">
                             <div className="space-y-1 text-center md:text-left">
                                 <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
@@ -255,7 +255,7 @@ export default function Login({ status }: LoginProps) {
                             <div className="text-center pt-1 border-t border-border">
                                 <p className="text-[11px] text-muted-foreground pt-3">
                                     {t('auth.publicDisabled', 'Pendaftaran staf publik dinonaktifkan sesuai kebijakan PRD v1.0.')}
-                                </p>
+                                </p>    
                             </div>
                         </div>
                     </div>

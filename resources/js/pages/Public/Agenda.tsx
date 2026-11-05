@@ -51,7 +51,7 @@ export default function PublicAgenda({ event, activities = [] }: PublicAgendaPro
                 <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
                     <Link
                         href="/"
-                        className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                        className="inline-flex items-center gap-2 min-h-[44px] px-2 -ml-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
                     >
                         <ArrowLeft className="h-4 w-4" />
                         Kembali ke Beranda
@@ -85,7 +85,7 @@ export default function PublicAgenda({ event, activities = [] }: PublicAgendaPro
                         />
                     </div>
 
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
                         <Filter className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         {kinds.map((k) => (
                             <Button
@@ -93,7 +93,7 @@ export default function PublicAgenda({ event, activities = [] }: PublicAgendaPro
                                 variant={kindFilter === k ? 'default' : 'outline'}
                                 size="sm"
                                 onClick={() => setKindFilter(k)}
-                                className="text-xs h-8 shrink-0 capitalize"
+                                className="text-xs min-h-[44px] shrink-0 capitalize flex items-center"
                             >
                                 {k === 'all' ? 'Semua Track' : k}
                             </Button>
