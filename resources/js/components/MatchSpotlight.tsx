@@ -65,7 +65,7 @@ export function MatchSpotlight({ matches }: MatchSpotlightProps) {
                                         key={sport}
                                         type="button"
                                         onClick={() => setSelectedSport(sport)}
-                                        className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                                        className={`min-h-[44px] px-3 text-xs font-medium rounded-md transition-colors flex items-center ${
                                             isSelected
                                                 ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
                                                 : 'bg-card text-muted-foreground hover:text-foreground border border-border'
@@ -127,7 +127,7 @@ export function MatchSpotlight({ matches }: MatchSpotlightProps) {
                                         <div
                                             className={`font-mono px-2.5 py-0.5 rounded-sm text-sm shrink-0 ${
                                                 match.team_a.is_winner
-                                                    ? 'bg-primary/15 text-primary-foreground font-bold border border-primary/30'
+                                                    ? 'bg-primary/10 text-primary font-bold border border-primary/30'
                                                     : 'bg-muted text-muted-foreground'
                                             }`}
                                         >
@@ -155,7 +155,7 @@ export function MatchSpotlight({ matches }: MatchSpotlightProps) {
                                         <div
                                             className={`font-mono px-2.5 py-0.5 rounded-sm text-sm shrink-0 ${
                                                 match.team_b.is_winner
-                                                    ? 'bg-primary/15 text-primary-foreground font-bold border border-primary/30'
+                                                    ? 'bg-primary/10 text-primary font-bold border border-primary/30'
                                                     : 'bg-muted text-muted-foreground'
                                             }`}
                                         >
