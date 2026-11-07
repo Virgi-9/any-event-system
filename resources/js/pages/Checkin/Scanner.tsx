@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Head } from '@inertiajs/react';
 import { StaffLayout } from '@/layouts/StaffLayout';
 import { Button } from '@/components/ui/Button';
@@ -60,7 +60,7 @@ export default function CheckinScanner({
         }, 300);
     };
 
-    const handleRealScan = async (code: string) => {
+    const handleRealScan = useCallback(async (code: string) => {
         if (!code.trim() || isScanning) return;
         setIsScanning(true);
         setDynamicGuest(null);
@@ -103,7 +103,7 @@ export default function CheckinScanner({
             setIsScanning(false);
             setOutcome('unverified');
         }
-    };
+    }, [selectedPointId, propCheckinPoints, isScanning]);
 
     const currentResult = outcomesMap[outcome];
     const currentPointName =
