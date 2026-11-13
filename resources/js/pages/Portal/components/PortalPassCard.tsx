@@ -26,11 +26,11 @@ export function PortalPassCard({ guest }: { guest: PortalGuestData }) {
 
     return (
         <Card className="overflow-hidden border border-border shadow-md">
-            <div className="bg-primary p-6 text-primary-foreground flex flex-col items-center text-center">
+            <div className="bg-primary p-4 sm:p-6 text-primary-foreground flex flex-col items-center text-center">
                 <p className="text-[11px] font-semibold uppercase tracking-widest opacity-90 mb-1">
-                    {clientTitle} • {eventTitle}
+                    {clientTitle} · {eventTitle}
                 </p>
-                <h2 className="text-2xl font-bold font-sans">{guest.name}</h2>
+                <h2 className="text-xl sm:text-2xl font-bold font-sans break-words max-w-full px-2">{guest.name}</h2>
                 <p className="text-sm opacity-90 mt-0.5">{guest.organization || 'Independent Delegate'}</p>
                 <div className="mt-3">
                     <span className="px-3 py-1 rounded-sm text-xs font-semibold bg-primary-foreground/15 border border-primary-foreground/30 text-primary-foreground">
@@ -39,8 +39,8 @@ export function PortalPassCard({ guest }: { guest: PortalGuestData }) {
                 </div>
             </div>
 
-            <CardContent className="p-6 flex flex-col items-center text-center space-y-4">
-                <div className="bg-white p-5 rounded-2xl border-2 border-border/80 shadow-md inline-flex flex-col items-center">
+            <CardContent className="p-4 sm:p-6 flex flex-col items-center text-center space-y-4">
+                <div className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-border/80 shadow-md inline-flex flex-col items-center max-w-full">
                     <div className="p-2 bg-white rounded-xl">
                         <QRCode
                             value={guest.passCode || guest.reference || 'INVALID'}

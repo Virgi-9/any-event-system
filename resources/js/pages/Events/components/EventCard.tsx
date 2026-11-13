@@ -184,13 +184,13 @@ export function EventCard({ event, onEdit, onDuplicate, onDelete, onManageForms 
                 </div>
             </CardHeader>
 
-            <CardContent className="p-4 sm:p-5 pt-3 border-t border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div className="flex items-center gap-1.5">
+            <CardContent className="p-4 sm:p-5 pt-3 border-t border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
                     <Button
                         size="sm"
                         variant="secondary"
                         onClick={() => onDuplicate(event)}
-                        className="h-9 sm:h-8 px-3 text-xs gap-1 flex-1 sm:flex-initial"
+                        className="min-h-[44px] sm:min-h-0 sm:h-8 px-3 text-xs gap-1 flex-1 sm:flex-initial"
                         title={t('events.actionDuplicate', 'Clone from Template')}
                     >
                         <Copy className="h-3.5 w-3.5" />
@@ -200,7 +200,7 @@ export function EventCard({ event, onEdit, onDuplicate, onDelete, onManageForms 
                         size="sm"
                         variant="outline"
                         onClick={() => onEdit(event)}
-                        className="h-9 sm:h-8 px-3 text-xs gap-1 flex-1 sm:flex-initial"
+                        className="min-h-[44px] sm:min-h-0 sm:h-8 px-3 text-xs gap-1 flex-1 sm:flex-initial"
                     >
                         <Settings className="h-3.5 w-3.5" />
                         Config
@@ -210,7 +210,7 @@ export function EventCard({ event, onEdit, onDuplicate, onDelete, onManageForms 
                             size="sm"
                             variant="outline"
                             onClick={() => onManageForms(event)}
-                            className="h-9 sm:h-8 px-2.5 text-xs gap-1 flex-1 sm:flex-initial"
+                            className="min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 text-xs gap-1 flex-1 sm:flex-initial"
                             title="Kelola Formulir Pendaftaran"
                         >
                             <FileText className="h-3.5 w-3.5" />
@@ -222,7 +222,7 @@ export function EventCard({ event, onEdit, onDuplicate, onDelete, onManageForms 
                             size="sm"
                             variant="ghost"
                             onClick={() => onDelete(event)}
-                            className="h-9 sm:h-8 px-2 text-xs text-destructive hover:bg-destructive/10"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-8 px-2 text-xs text-destructive hover:bg-destructive/10"
                             title="Hapus Event Draft"
                         >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -231,7 +231,7 @@ export function EventCard({ event, onEdit, onDuplicate, onDelete, onManageForms 
                 </div>
 
                 <Link href="/admin" className="w-full sm:w-auto">
-                    <Button size="sm" variant="default" className="h-9 sm:h-8 px-3 text-xs gap-1 w-full sm:w-auto justify-center">
+                    <Button size="sm" variant="default" className="min-h-[44px] sm:min-h-0 sm:h-8 px-3 text-xs gap-1 w-full sm:w-auto justify-center">
                         {t('events.openDashboard', 'Open Operations')}
                         <ArrowUpRight className="h-3.5 w-3.5" />
                     </Button>

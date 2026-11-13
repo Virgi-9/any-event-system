@@ -8,32 +8,9 @@ import { Card, CardContent } from '@/components/ui/Card';
 import { Calendar, MapPin, QrCode, Clock, Trophy, Radio, ArrowRight } from 'lucide-react';
 import { MatchSpotlight, type FeaturedMatch } from '@/components/MatchSpotlight';
 
-interface Activity {
-    id: number;
-    title: string;
-    venue: string | null;
-    speaker: string | null;
-    starts_at: string | null;
-    ends_at: string | null;
-}
-
-interface Competition {
-    id: number;
-    name: string;
-    game_label: string;
-    model: string;
-    status: string;
-}
-
-interface EventData {
-    name: string;
-    slug: string;
-    status: string;
-    location: string | null;
-    description: string | null;
-    start_date: string | null;
-    end_date: string | null;
-}
+interface Activity { id: number; title: string; venue: string | null; speaker: string | null; starts_at: string | null; ends_at: string | null; }
+interface Competition { id: number; name: string; game_label: string; model: string; status: string; }
+interface EventData { name: string; slug: string; status: string; location: string | null; description: string | null; start_date: string | null; end_date: string | null; }
 
 interface LandingProps {
     event: EventData | null;
@@ -219,8 +196,8 @@ export default function PublicLanding({ event, activities = [], competitions = [
                                         {t('landing.arenaSubtitle', 'Bagan pertandingan publik. Password lobi dan kontak pemain tetap rahasia.')}
                                     </p>
                                 </div>
-                                <Link href="/competitions">
-                                    <Button variant="ghost" size="sm">
+                                <Link href="/competitions" className="w-full sm:w-auto">
+                                    <Button variant="ghost" className="min-h-[44px] text-xs w-full sm:w-auto justify-between sm:justify-start">
                                         {t('landing.viewFullBrackets', 'Lihat Bagan Lengkap')} <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                                     </Button>
                                 </Link>
@@ -254,20 +231,20 @@ export default function PublicLanding({ event, activities = [], competitions = [
                 {/* Akses Tiket & Verifikasi */}
                 <section className="py-12 sm:py-16 border-t border-border">
                     <div className="max-w-4xl mx-auto px-4 sm:px-6">
-                        <div className="rounded-xl border border-border bg-card p-6 sm:p-8 space-y-3">
+                        <div className="rounded-xl border border-border bg-card p-4 sm:p-8 space-y-3">
                             <h3 className="text-lg font-bold text-foreground">{t('landing.accessCardTitle', 'Akses Acara & Verifikasi Tiket')}</h3>
                             <p className="text-sm text-muted-foreground leading-relaxed">
                                 {t('landing.accessCardDesc', 'Semua peserta terdaftar wajib menunjukkan pass acara pribadi di pemindai kedatangan (Pintu A atau Pintu B). Pass diterbitkan dengan token kriptografi khusus tujuan dan tidak menampilkan data kontak pribadi di lencana QR fisik.')}
                             </p>
-                            <div className="pt-2 flex flex-wrap gap-3">
-                                <Link href="/portal">
-                                    <Button variant="default" size="default">
+                            <div className="pt-2 flex flex-col sm:flex-row gap-3">
+                                <Link href="/portal" className="w-full sm:w-auto">
+                                    <Button variant="default" size="default" className="w-full sm:w-auto justify-center min-h-[44px]">
                                         <QrCode className="mr-2 h-4 w-4" />
                                         {t('landing.viewMyPass', 'Lihat Tiket Saya')}
                                     </Button>
                                 </Link>
-                                <Link href="/checkin">
-                                    <Button variant="outline" size="default">
+                                <Link href="/checkin" className="w-full sm:w-auto">
+                                    <Button variant="outline" size="default" className="w-full sm:w-auto justify-center min-h-[44px]">
                                         {t('landing.staffTerminal', 'Terminal Staf Operasional')}
                                     </Button>
                                 </Link>
@@ -280,11 +257,11 @@ export default function PublicLanding({ event, activities = [], competitions = [
             {/* Footer */}
             <footer className="border-t border-border py-8 bg-card text-xs text-muted-foreground">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <p>{t('landing.footerRights', '© 2026 Event Management System Adaro-Alamtri. Platform Operasional Internal.')}</p>
-                    <div className="flex items-center gap-4">
-                        <Link href="/portal" className="hover:text-foreground transition-colors">{t('nav.myPass', 'Portal Tamu')}</Link>
-                        <Link href="/admin" className="hover:text-foreground transition-colors">{t('nav.overview', 'Admin Console')}</Link>
-                        <Link href="/checkin" className="hover:text-foreground transition-colors">{t('nav.checkinDesk', 'Meja Presensi')}</Link>
+                    <p className="text-center sm:text-left">{t('landing.footerRights', '© 2026 Event Management System Adaro-Alamtri. Platform Operasional Internal.')}</p>
+                    <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 sm:gap-4">
+                        <Link href="/portal" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">{t('nav.myPass', 'Portal Tamu')}</Link>
+                        <Link href="/admin" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">{t('nav.overview', 'Admin Console')}</Link>
+                        <Link href="/checkin" className="hover:text-foreground transition-colors min-h-[44px] flex items-center">{t('nav.checkinDesk', 'Meja Presensi')}</Link>
                     </div>
                 </div>
             </footer>
