@@ -13,6 +13,8 @@ import {
     BaggageRowItem,
 } from './types';
 import { TransportTab } from './components/TransportTab';
+import { TravelEntryForm } from './components/TravelEntryForm';
+import { TransportEntryForm } from './components/TransportEntryForm';
 import { RoomsTab } from './components/RoomsTab';
 import { BaggageTab } from './components/BaggageTab';
 import { BaggageAuditSheet } from './components/BaggageAuditSheet';
@@ -192,35 +194,28 @@ export default function LogisticsIndex({
             </div>
 
             {activeTab === 'travel' && (
-                <div className="space-y-4">
-                    <form onSubmit={handleStoreTravel} className="grid gap-2 rounded-lg border p-4 grid-cols-1 sm:grid-cols-3">
-                        <select required value={travelForm.event_participant_id} onChange={(e) => setTravelForm({ ...travelForm, event_participant_id: e.target.value })} className="rounded border bg-card px-3 text-sm min-h-[44px]"><option value="">Pilih peserta</option>{participants.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-                        <select value={travelForm.type} onChange={(e) => setTravelForm({ ...travelForm, type: e.target.value })} className="rounded border bg-card px-3 text-sm min-h-[44px]"><option value="arrival">Kedatangan</option><option value="departure">Keberangkatan</option></select>
-                        <select value={travelForm.mode} onChange={(e) => setTravelForm({ ...travelForm, mode: e.target.value })} className="rounded border bg-card px-3 text-sm min-h-[44px]"><option value="flight">Pesawat</option><option value="train">Kereta</option><option value="bus">Bus</option><option value="self">Mandiri</option><option value="other">Lainnya</option></select>
-                        <input className="rounded border bg-card px-3 text-sm min-h-[44px]" placeholder="Nomor perjalanan" value={travelForm.carrier_identifier} onChange={(e) => setTravelForm({ ...travelForm, carrier_identifier: e.target.value })} />
-                        <input required type="datetime-local" className="rounded border bg-card px-3 text-sm min-h-[44px]" value={travelForm.scheduled_at} onChange={(e) => setTravelForm({ ...travelForm, scheduled_at: e.target.value })} />
-                        <input className="rounded border bg-card px-3 text-sm min-h-[44px]" placeholder="Lokasi" value={travelForm.location} onChange={(e) => setTravelForm({ ...travelForm, location: e.target.value })} />
-                        <Button type="submit">Simpan perjalanan</Button>
-                    </form>
-                    <div className="space-y-2">{travelRecords.map((record) => <div key={record.id} className="rounded border p-3 text-sm">{record.event_participant?.participant?.name} · {record.type} · {record.scheduled_at} · {record.status}</div>)}</div>
-                </div>
+                <TravelEntryForm
+                    travelForm={travelForm}
+                    setTravelForm={setTravelForm}
+                    participants={participants}
+                    travelRecords={travelRecords}
+                    onSubmit={handleStoreTravel}
+                />
             )}
             {activeTab === 'transport' && (
                 <div className="space-y-4">
-                    <form onSubmit={handleStoreRun} className="grid gap-2 rounded-lg border p-4 grid-cols-1 sm:grid-cols-3">
-                        <input required placeholder="Kendaraan" value={runForm.vehicle_name} onChange={(e) => setRunForm({ ...runForm, vehicle_name: e.target.value })} className="rounded border bg-card px-3 text-sm min-h-[44px]" />
-                        <input required placeholder="Asal" value={runForm.origin} onChange={(e) => setRunForm({ ...runForm, origin: e.target.value })} className="rounded border bg-card px-3 text-sm min-h-[44px]" />
-                        <input required placeholder="Tujuan" value={runForm.destination} onChange={(e) => setRunForm({ ...runForm, destination: e.target.value })} className="rounded border bg-card px-3 text-sm min-h-[44px]" />
-                        <input required type="datetime-local" value={runForm.departure_time} onChange={(e) => setRunForm({ ...runForm, departure_time: e.target.value })} className="rounded border bg-card px-3 text-sm min-h-[44px]" />
-                        <input required type="datetime-local" value={runForm.arrival_time} onChange={(e) => setRunForm({ ...runForm, arrival_time: e.target.value })} className="rounded border bg-card px-3 text-sm min-h-[44px]" />
-                        <input required type="number" min="1" value={runForm.capacity} onChange={(e) => setRunForm({ ...runForm, capacity: Number(e.target.value) })} className="rounded border bg-card px-3 text-sm min-h-[44px]" />
-                        <Button type="submit">Tambah transportasi</Button>
-                    </form>
-                    <form onSubmit={handleAssignPassenger} className="flex flex-wrap gap-2 rounded-lg border p-4">
-                        <select required value={passengerRunId} onChange={(e) => setPassengerRunId(e.target.value)} className="rounded border bg-card px-3 text-sm min-h-[44px]"><option value="">Pilih jadwal</option>{shuttles.map((run) => <option key={run.id} value={run.id}>{run.runCode}</option>)}</select>
-                        <select required value={passengerId} onChange={(e) => setPassengerId(e.target.value)} className="rounded border bg-card px-3 text-sm min-h-[44px]"><option value="">Pilih peserta</option>{participants.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-                        <Button type="submit">Alokasikan penumpang</Button>
-                    </form>
+                    <TransportEntryForm
+                        runForm={runForm}
+                        setRunForm={setRunForm}
+                        passengerRunId={passengerRunId}
+                        setPassengerRunId={setPassengerRunId}
+                        passengerId={passengerId}
+                        setPassengerId={setPassengerId}
+                        shuttles={shuttles}
+                        participants={participants}
+                        onSubmitRun={handleStoreRun}
+                        onAssignPassenger={handleAssignPassenger}
+                    />
                     <TransportTab shuttles={shuttles} />
                 </div>
             )}

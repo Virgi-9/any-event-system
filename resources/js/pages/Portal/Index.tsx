@@ -257,7 +257,7 @@ export default function PortalIndex({
                 )}
 
                 <div className="text-center pt-2">
-                    <Button variant="ghost" size="sm" onClick={handleLogout} className="text-xs text-muted-foreground gap-1">
+                    <Button variant="ghost" onClick={handleLogout} className="text-xs text-muted-foreground gap-1 min-h-[44px] px-4">
                         <LogOut className="h-3.5 w-3.5" />
                         Keluar dari Portal
                     </Button>

@@ -223,7 +223,7 @@ export default function AgendaIndex({
                         placeholder={t('agenda.searchPlaceholder', 'Search sessions or speakers...')}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="pl-9"
+                        className="pl-9 min-h-[44px] sm:min-h-0"
                     />
                 </div>
             </div>

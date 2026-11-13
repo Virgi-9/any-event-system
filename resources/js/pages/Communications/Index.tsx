@@ -18,7 +18,7 @@ import { AssetsPanel } from './components/AssetsPanel';
 import { EventSelection } from '@/components/EventSelection';
 import { useTranslation } from '@/lib/i18n';
 import { router } from '@inertiajs/react';
-import { Send, Plus, Search, FileText } from 'lucide-react';
+import { Send, Plus, Search, FileText, Megaphone, Link2 } from 'lucide-react';
 
 interface CommunicationsProps {
     event?: { id: number; name: string } | null;
@@ -184,12 +184,16 @@ export default function CommunicationsIndex({
                     {t('comm.tabTemplates', 'Message Templates')}
                 </button>
                 <button type="button" onClick={() => setActiveTab('announcements')}
-                    className={`min-h-[44px] border-b-2 px-4 text-sm ${activeTab === 'announcements' ? 'border-primary font-semibold' : 'border-transparent'}`}>
+                    className={`flex items-center gap-2 pb-3 px-4 text-sm font-medium border-b-2 transition-colors select-none shrink-0 whitespace-nowrap min-h-[44px] ${activeTab === 'announcements' ? 'border-primary text-foreground font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+                >
+                    <Megaphone className="h-4 w-4" />
                     Pengumuman
                 </button>
                 <button type="button" onClick={() => setActiveTab('assets')}
-                    className={`min-h-[44px] border-b-2 px-4 text-sm ${activeTab === 'assets' ? 'border-primary font-semibold' : 'border-transparent'}`}>
-                    Aset & tautan
+                    className={`flex items-center gap-2 pb-3 px-4 text-sm font-medium border-b-2 transition-colors select-none shrink-0 whitespace-nowrap min-h-[44px] ${activeTab === 'assets' ? 'border-primary text-foreground font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+                >
+                    <Link2 className="h-4 w-4" />
+                    Aset & Tautan
                 </button>
             </div>
 

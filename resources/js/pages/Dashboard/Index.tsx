@@ -79,15 +79,15 @@ export default function DashboardIndex({
                 description={`${activeEvent.name} (${activeEvent.client}) · ${t('dashboard.desc', 'Live status tracking across check-in, agenda, and competition fixtures.')}`}
                 breadcrumbs={[{ label: 'Events' }, { label: activeEvent.slug }]}
                 action={
-                    <div className="flex items-center gap-2">
-                        <Link href="/participants/import">
-                            <Button variant="outline" size="default">
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <Link href="/participants/import" className="flex-1 sm:flex-initial">
+                            <Button variant="outline" className="w-full sm:w-auto min-h-[44px] sm:min-h-0">
                                 <UploadCloud className="mr-2 h-4 w-4" />
                                 {t('action.import', 'Import List')}
                             </Button>
                         </Link>
-                        <Link href="/checkin">
-                            <Button variant="default" size="default">
+                        <Link href="/checkin" className="flex-1 sm:flex-initial">
+                            <Button variant="default" className="w-full sm:w-auto min-h-[44px] sm:min-h-0">
                                 <QrCode className="mr-2 h-4 w-4" />
                                 {t('action.launchScanner', 'Launch Scanner')}
                             </Button>
