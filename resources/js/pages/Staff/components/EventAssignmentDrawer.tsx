@@ -89,7 +89,7 @@ export function EventAssignmentDrawer({
 
                     <FormField label="Pilih Peran" required>
                         <select
-                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus:ring-1 focus:ring-ring"
+                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus:ring-1 focus:ring-ring min-h-[44px]"
                             value={roleId}
                             onChange={(e) => setRoleId(e.target.value)}
                             required
@@ -105,7 +105,7 @@ export function EventAssignmentDrawer({
 
                     <FormField label="Pilih Event">
                         <select
-                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus:ring-1 focus:ring-ring"
+                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus:ring-1 focus:ring-ring min-h-[44px]"
                             value={eventId}
                             onChange={(e) => setEventId(e.target.value)}
                         >
@@ -118,7 +118,7 @@ export function EventAssignmentDrawer({
                         </select>
                     </FormField>
 
-                    <Button type="submit" size="sm" className="w-full mt-2" disabled={isSubmitting || !roleId}>
+                    <Button type="submit" size="sm" className="w-full mt-2 min-h-[44px] sm:min-h-0" disabled={isSubmitting || !roleId}>
                         <Plus className="mr-1.5 h-3.5 w-3.5" />
                         {isSubmitting ? 'Menyimpan...' : 'Tambahkan Penugasan'}
                     </Button>
@@ -152,7 +152,7 @@ export function EventAssignmentDrawer({
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        className="text-destructive hover:bg-destructive/10 h-8 w-8 p-0"
+                                        className="text-destructive hover:bg-destructive/10 min-h-[44px] min-w-[44px] p-0 flex items-center justify-center rounded-md"
                                         onClick={() => handleRevoke(asg.id)}
                                         title="Cabut Penugasan"
                                     >

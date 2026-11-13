@@ -9,6 +9,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { UserPlus, Search, ShieldCheck, UserCog } from 'lucide-react';
 import { StaffUserModal } from './components/StaffUserModal';
 import { EventAssignmentDrawer } from './components/EventAssignmentDrawer';
+import { StaffMobileCard } from './components/StaffMobileCard';
 
 interface StaffAssignmentItem {
     id: string;
@@ -77,8 +78,9 @@ export default function StaffIndex({
                     </div>
                 </div>
 
-                <div className="rounded-lg border bg-card">
-                    <Table>
+                {/* Desktop Table View */}
+                <div className="hidden md:block rounded-lg border bg-card">
+                    <Table minWidth="min-w-[700px]">
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Nama Staff</TableHead>
@@ -148,6 +150,25 @@ export default function StaffIndex({
                             )}
                         </TableBody>
                     </Table>
+                </div>
+
+                {/* Mobile Card List View */}
+                <div className="md:hidden space-y-3">
+                    {filtered.length === 0 ? (
+                        <div className="p-8 text-center border border-dashed border-border rounded-lg text-sm text-muted-foreground">
+                            {search
+                                ? 'Tidak ada akun staff yang cocok dengan kata kunci pencarian.'
+                                : 'Belum ada akun staff tambahan. Klik tombol Tambah Staff Baru untuk mulai mendaftarkan personil.'}
+                        </div>
+                    ) : (
+                        filtered.map((staff) => (
+                            <StaffMobileCard
+                                key={staff.id}
+                                staff={staff}
+                                onManageAssignments={(s) => setActiveUserForDrawer(s)}
+                            />
+                        ))
+                    )}
                 </div>
             </div>
 
