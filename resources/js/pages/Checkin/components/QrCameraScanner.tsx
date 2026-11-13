@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Camera, AlertCircle, RefreshCw, ImagePlus, XCircle, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { scanImageWithZXing } from './imageQrDecoder';
 
 interface QrCameraScannerProps {
     onScan: (decodedText: string) => void;
@@ -23,7 +24,7 @@ export function QrCameraScanner({ onScan, onSwitchToManual }: QrCameraScannerPro
         onScanRef.current = onScan;
     }, [onScan]);
 
-    // Cooldown guard — prevents the same code from being submitted multiple times
+    // Cooldown guard to prevent the same code from being submitted multiple times
     const cooldownRef = useRef(false);
     const lastScannedRef = useRef('');
 
@@ -108,98 +109,7 @@ export function QrCameraScanner({ onScan, onSwitchToManual }: QrCameraScannerPro
         };
     }, [handleDetected]);
 
-    // --- Image-based QR scan (Robust via ZXing & Canvas) ---
     const fileInputRef = useRef<HTMLInputElement>(null);
-
-    const scanImageWithZXing = async (file: File): Promise<string> => {
-        // Dynamic import of ZXing from bundled dependency
-        const ZXing: any = await import('html5-qrcode/third_party/zxing-js.umd');
-        const hints = new Map();
-        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
-            ZXing.BarcodeFormat.QR_CODE,
-            ZXing.BarcodeFormat.DATA_MATRIX,
-            ZXing.BarcodeFormat.CODE_128,
-        ]);
-        hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-
-        // MultiFormatReader accepts (verbosity, hints) in constructor
-        const reader = new ZXing.MultiFormatReader(false, hints);
-
-        return new Promise<string>((resolve, reject) => {
-            const img = new Image();
-            const objectUrl = URL.createObjectURL(file);
-
-            img.onload = () => {
-                URL.revokeObjectURL(objectUrl);
-                try {
-                    // Try original image on canvas first
-                    const canvas = document.createElement('canvas');
-                    canvas.width = img.naturalWidth || img.width;
-                    canvas.height = img.naturalHeight || img.height;
-                    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-                    if (!ctx) {
-                        return reject(new Error('Canvas 2D context not available'));
-                    }
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-                    const decodeCanvas = (c: HTMLCanvasElement): string | null => {
-                        try {
-                            const lumSource = new ZXing.HTMLCanvasElementLuminanceSource(c);
-                            const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lumSource));
-                            const res = reader.decode(bitmap);
-                            return res?.text || null;
-                        } catch {
-                            return null;
-                        }
-                    };
-
-                    // 1. Direct full-res decode
-                    let decoded = decodeCanvas(canvas);
-                    if (decoded) return resolve(decoded);
-
-                    // 2. Downsample if high-res screenshot (e.g. mobile screenshots > 1000px)
-                    const maxDim = Math.max(canvas.width, canvas.height);
-                    if (maxDim > 1000) {
-                        const scale = 1000 / maxDim;
-                        const scaledCanvas = document.createElement('canvas');
-                        scaledCanvas.width = Math.round(canvas.width * scale);
-                        scaledCanvas.height = Math.round(canvas.height * scale);
-                        const sCtx = scaledCanvas.getContext('2d', { willReadFrequently: true });
-                        if (sCtx) {
-                            sCtx.drawImage(canvas, 0, 0, scaledCanvas.width, scaledCanvas.height);
-                            decoded = decodeCanvas(scaledCanvas);
-                            if (decoded) return resolve(decoded);
-                        }
-                    }
-
-                    // 3. Center crop (common for screenshots with QR in the center/middle)
-                    const cropCanvas = document.createElement('canvas');
-                    const cropSize = Math.round(Math.min(canvas.width, canvas.height) * 0.75);
-                    cropCanvas.width = cropSize;
-                    cropCanvas.height = cropSize;
-                    const cCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
-                    if (cCtx) {
-                        const sx = Math.round((canvas.width - cropSize) / 2);
-                        const sy = Math.round((canvas.height - cropSize) / 2);
-                        cCtx.drawImage(canvas, sx, sy, cropSize, cropSize, 0, 0, cropSize, cropSize);
-                        decoded = decodeCanvas(cropCanvas);
-                        if (decoded) return resolve(decoded);
-                    }
-
-                    reject(new Error('QR code tidak terdeteksi pada gambar'));
-                } catch (e: any) {
-                    reject(e);
-                }
-            };
-
-            img.onerror = () => {
-                URL.revokeObjectURL(objectUrl);
-                reject(new Error('Gagal memuat file gambar'));
-            };
-
-            img.src = objectUrl;
-        });
-    };
 
     const handleImageFileChange = useCallback(
         async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -234,7 +144,7 @@ export function QrCameraScanner({ onScan, onSwitchToManual }: QrCameraScannerPro
 
     return (
         <div className="flex flex-col items-center justify-center space-y-3 w-full">
-            {/* Camera viewfinder — square box with clean custom corner overlay */}
+            {/* Camera viewfinder box with clean custom corner overlay */}
             <div
                 className="relative w-full aspect-square max-w-sm bg-black rounded-2xl overflow-hidden border-2 border-border shadow-lg flex flex-col items-center justify-center"
             >
@@ -283,7 +193,7 @@ export function QrCameraScanner({ onScan, onSwitchToManual }: QrCameraScannerPro
                 Arahkan QR code pass peserta ke dalam kotak scanner kamera.
             </p>
 
-            {/* ── Image scan section ── */}
+            {/* Image scan section */}
             <div className="w-full border-t border-border pt-3 space-y-2">
                 <p className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wider">
                     Atau scan dari gambar / screenshot
