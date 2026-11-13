@@ -62,29 +62,27 @@ export const KnockoutBracketsView: React.FC<KnockoutBracketsViewProps> = ({
                                     <span className="font-mono text-base font-bold ml-2">{match.scoreB}</span>
                                 </div>
 
-                                <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2.5 border-t border-border/50 text-[11px] text-muted-foreground gap-2">
                                     <div className="flex items-center gap-1.5 truncate">
-                                        <MapPin className="h-3 w-3 shrink-0 text-muted-foreground" />
+                                        <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                                         <span className="truncate">{match.court}</span>
                                     </div>
-                                    <div className="flex items-center gap-1.5">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
                                         <Button
                                             variant="outline"
-                                            size="sm"
-                                            className="h-7 px-2 text-xs"
+                                            className="min-h-[44px] px-3 text-xs flex-1 sm:flex-initial"
                                             onClick={() => onOpenScoreModal(match)}
                                         >
-                                            <Edit3 className="mr-1 h-3 w-3" />
+                                            <Edit3 className="mr-1 h-3.5 w-3.5" />
                                             Input Skor
                                         </Button>
                                         {!match.isConfirmed && (
                                             <Button
                                                 variant="default"
-                                                size="sm"
-                                                className="h-7 px-2 text-xs"
+                                                className="min-h-[44px] px-3 text-xs flex-1 sm:flex-initial"
                                                 onClick={() => onOpenConfirmModal(match)}
                                             >
-                                                <FileCheck className="mr-1 h-3 w-3" />
+                                                <FileCheck className="mr-1 h-3.5 w-3.5" />
                                                 Sahkan Hasil
                                             </Button>
                                         )}
@@ -124,30 +122,28 @@ export const KnockoutBracketsView: React.FC<KnockoutBracketsViewProps> = ({
                                     </span>
                                     <span className="font-mono text-base font-bold ml-2">{match.scoreB}</span>
                                 </div>
-                                <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2.5 border-t border-border/50 text-[11px] text-muted-foreground gap-2">
                                     <div className="flex items-center gap-1.5">
-                                        <Calendar className="h-3 w-3" />
+                                        <Calendar className="h-3.5 w-3.5" />
                                         <span>{match.time} WIB</span>
                                     </div>
                                     {match.teamA !== 'TBD' && match.teamB !== 'TBD' && (
-                                        <div className="flex items-center gap-1.5">
+                                        <div className="flex items-center gap-1.5 flex-wrap">
                                             <Button
                                                 variant="outline"
-                                                size="sm"
-                                                className="h-7 px-2 text-xs"
+                                                className="min-h-[44px] px-3 text-xs flex-1 sm:flex-initial"
                                                 onClick={() => onOpenScoreModal(match)}
                                             >
-                                                <Edit3 className="mr-1 h-3 w-3" />
+                                                <Edit3 className="mr-1 h-3.5 w-3.5" />
                                                 Input Skor
                                             </Button>
                                             {!match.isConfirmed && (
                                                 <Button
                                                     variant="default"
-                                                    size="sm"
-                                                    className="h-7 px-2 text-xs"
+                                                    className="min-h-[44px] px-3 text-xs flex-1 sm:flex-initial"
                                                     onClick={() => onOpenConfirmModal(match)}
                                                 >
-                                                    <FileCheck className="mr-1 h-3 w-3" />
+                                                    <FileCheck className="mr-1 h-3.5 w-3.5" />
                                                     Sahkan Juara
                                                 </Button>
                                             )}

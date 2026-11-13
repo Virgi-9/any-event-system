@@ -1,46 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import {
-    LayoutDashboard,
-    Users,
-    UploadCloud,
-    QrCode,
-    Trophy,
-    Truck,
-    Mail,
-    Settings,
-    ExternalLink,
-    X,
-    Calendar,
-    Globe,
-    FileSpreadsheet,
-    FolderKanban,
-    LogOut,
-    ShieldCheck,
+    LayoutDashboard, Users, UploadCloud, QrCode, Trophy, Truck, Mail, Settings,
+    ExternalLink, X, Calendar, Globe, FileSpreadsheet, FolderKanban, LogOut, ShieldCheck,
 } from 'lucide-react';
 import { AdminHeader } from '@/components/AdminHeader';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 
+interface AdminPageProps extends Record<string, any> {
+    auth?: { user?: { id: number; name: string; email: string } | null };
+    currentEvent?: { id: string; name: string; slug: string; client: string; status: string; timezone: string } | null;
+}
+
 export function AdminLayout({ children }: { children: React.ReactNode }) {
-    const { url, props } = usePage<{
-        auth?: {
-            user?: {
-                id: number;
-                name: string;
-                email: string;
-            } | null;
-        };
-        currentEvent?: {
-            id: string;
-            name: string;
-            slug: string;
-            client: string;
-            status: string;
-            timezone: string;
-        } | null;
-    }>();
+    const { url, props } = usePage<AdminPageProps>();
     const currentEvent = props.currentEvent;
     const currentUser = props.auth?.user;
     const { t } = useTranslation();
@@ -271,6 +246,28 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                                 </Link>
                             ))}
                         </nav>
+
+                        <div className="pt-3 border-t border-sidebar-border flex items-center justify-between gap-2 shrink-0">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center font-bold text-xs shrink-0 aspect-square text-secondary-foreground">
+                                    {currentUser?.name ? currentUser.name.substring(0, 2).toUpperCase() : 'OP'}
+                                </div>
+                                <div className="truncate text-xs leading-tight min-w-0">
+                                    <p className="font-medium text-sidebar-foreground truncate">{currentUser?.name || 'Event Manager'}</p>
+                                    <p className="text-muted-foreground text-[10px] truncate">{currentUser?.email || 'ops@adaro-alamtri.id'}</p>
+                                </div>
+                            </div>
+                            <Link
+                                href="/logout"
+                                method="post"
+                                as="button"
+                                className="min-h-[44px] min-w-[44px] rounded-md flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                                title="Keluar dari sesi"
+                                aria-label="Keluar dari sesi"
+                            >
+                                <LogOut className="h-4 w-4" />
+                            </Link>
+                        </div>
                     </div>
                 </div>
             )}

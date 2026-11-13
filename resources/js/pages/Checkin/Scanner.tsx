@@ -241,22 +241,22 @@ export default function CheckinScanner({
                     Test Operational Outcomes
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                    <Button variant="default" className="h-10 text-xs font-medium" onClick={() => triggerScan('accepted')}>
+                    <Button variant="default" className="min-h-[44px] text-xs font-medium" onClick={() => triggerScan('accepted')}>
                         Test Accepted
                     </Button>
-                    <Button variant="secondary" className="h-10 text-xs font-medium" onClick={() => triggerScan('already_checked_in')}>
+                    <Button variant="secondary" className="min-h-[44px] text-xs font-medium" onClick={() => triggerScan('already_checked_in')}>
                         Test Duplicate
                     </Button>
-                    <Button variant="outline" className="h-10 text-xs font-medium" onClick={() => triggerScan('revoked')}>
+                    <Button variant="outline" className="min-h-[44px] text-xs font-medium" onClick={() => triggerScan('revoked')}>
                         Test Revoked
                     </Button>
-                    <Button variant="outline" className="h-10 text-xs font-medium" onClick={() => triggerScan('wrong_location')}>
+                    <Button variant="outline" className="min-h-[44px] text-xs font-medium" onClick={() => triggerScan('wrong_location')}>
                         Test Wrong Gate
                     </Button>
-                    <Button variant="outline" className="h-10 text-xs font-medium" onClick={() => triggerScan('outside_window')}>
+                    <Button variant="outline" className="min-h-[44px] text-xs font-medium" onClick={() => triggerScan('outside_window')}>
                         Outside Window
                     </Button>
-                    <Button variant="destructive" className="h-10 text-xs font-medium" onClick={() => triggerScan('unverified')}>
+                    <Button variant="destructive" className="min-h-[44px] text-xs font-medium" onClick={() => triggerScan('unverified')}>
                         Offline Timeout
                     </Button>
                 </div>
