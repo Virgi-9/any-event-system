@@ -32,7 +32,8 @@ class ParticipantImportController extends Controller
         ]);
 
         $event = Event::findOrFail($request->input('event_id'));
-        $user = $request->user() ?? User::first();
+        $user = $request->user();
+        abort_unless($user instanceof User, 401, 'Unauthenticated');
 
         $batch = $action->createBatch($event, $user, $request->file('file'));
 
@@ -80,7 +81,8 @@ class ParticipantImportController extends Controller
         ]);
 
         $event = Event::findOrFail($validated['event_id']);
-        $user = $request->user() ?? User::first();
+        $user = $request->user();
+        abort_unless($user instanceof User, 401, 'Unauthenticated');
 
         $result = $action->commitDirectRows($event, $user, $validated['rows']);
 

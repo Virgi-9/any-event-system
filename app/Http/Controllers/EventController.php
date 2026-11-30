@@ -12,6 +12,7 @@ use App\Authorization\EventAuthorization;
 use App\Enums\EventStatus;
 use App\Models\Competition;
 use App\Models\Event;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -64,9 +65,8 @@ class EventController extends Controller
     public function store(Request $request, CreateEventAction $action): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, null, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, null, 'events.manage');
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -87,9 +87,8 @@ class EventController extends Controller
     public function update(Event $event, Request $request, UpdateEventAction $action): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $event, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'events.manage');
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -111,9 +110,8 @@ class EventController extends Controller
     public function destroy(Event $event, Request $request): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $event, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'events.manage');
 
         if (
             $event->eventParticipants()->exists()
@@ -134,9 +132,8 @@ class EventController extends Controller
     public function updateStatus(Event $event, Request $request, TransitionEventLifecycleAction $action): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $event, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'events.manage');
 
         $validated = $request->validate([
             'status' => 'required|string|in:draft,ready,live,completed,archived',
@@ -151,9 +148,8 @@ class EventController extends Controller
     public function duplicate(Event $event, Request $request, DuplicateEventTemplateAction $action): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $event, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'events.manage');
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -168,9 +164,8 @@ class EventController extends Controller
     public function publish(Event $event, Request $request): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $event, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'events.manage');
 
         $validated = $request->validate([
             'section' => 'required|string|in:landing,agenda,bracket',

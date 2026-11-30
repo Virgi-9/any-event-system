@@ -20,6 +20,8 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/routes_*.json
+/routes_*.json
 /vendor
 _ide_helper.php
 Homestead.json

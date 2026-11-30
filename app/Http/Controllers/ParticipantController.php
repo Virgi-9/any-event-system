@@ -11,12 +11,14 @@ use App\Enums\ApprovalStatus;
 use App\Enums\AttendanceStatus;
 use App\Enums\RegistrationStatus;
 use App\Enums\RsvpStatus;
+use App\Models\Activity;
 use App\Models\ActivityEnrollment;
 use App\Models\Client;
 use App\Models\Event;
 use App\Models\EventParticipant;
 use App\Models\Participant;
 use App\Models\ParticipantCategory;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -144,9 +146,8 @@ class ParticipantController extends Controller
     public function cancel(EventParticipant $eventParticipant, Request $request): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $eventParticipant->event, 'participants.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $eventParticipant->event, 'participants.manage');
 
         DB::transaction(function () use ($eventParticipant) {
             $eventParticipant->update([
@@ -178,15 +179,37 @@ class ParticipantController extends Controller
             'target_id' => 'required|integer',
         ]);
 
-        $firstEp = EventParticipant::find($validated['participant_ids'][0]);
+        $eventIds = EventParticipant::whereIn('id', $validated['participant_ids'])
+            ->distinct()
+            ->pluck('event_id');
+
+        abort_if($eventIds->count() > 1, 422, 'Semua peserta dalam operasi ini harus berasal dari event yang sama.');
+        abort_if($eventIds->isEmpty(), 404, 'Peserta tidak ditemukan.');
+
+        $eventId = (int) $eventIds->first();
+        $event = Event::findOrFail($eventId);
+
         $user = $request->user();
-        if ($user && $firstEp) {
-            EventAuthorization::authorize($user, $firstEp->event, 'participants.manage');
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'participants.manage');
+
+        $targetId = (int) $validated['target_id'];
+        if ($validated['action'] === 'category') {
+            abort_unless(
+                ParticipantCategory::where('event_id', $event->id)->where('id', $targetId)->exists(),
+                422,
+                'Kategori tidak ditemukan pada event ini.'
+            );
+        } else {
+            abort_unless(
+                Activity::where('event_id', $event->id)->where('id', $targetId)->exists(),
+                422,
+                'Aktivitas tidak ditemukan pada event ini.'
+            );
         }
 
-        DB::transaction(function () use ($validated) {
+        DB::transaction(function () use ($validated, $targetId) {
             $ids = $validated['participant_ids'];
-            $targetId = (int) $validated['target_id'];
 
             if ($validated['action'] === 'category') {
                 EventParticipant::whereIn('id', $ids)->update([

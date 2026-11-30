@@ -128,7 +128,7 @@ class LogisticsController extends Controller
     public function assignPassenger(Request $request, Event $event, TransportRun $run, AssignTransportPassengerAction $action): RedirectResponse
     {
         $this->authorizeLogistics($request, $event);
-        abort_unless($run->event_id === $event->id, 404);
+        abort_unless((int) $run->event_id === (int) $event->id, 404);
         $data = $request->validate(['event_participant_id' => ['required', 'integer', 'exists:event_participants,id']]);
         $participant = EventParticipant::query()->where('event_id', $event->id)->findOrFail($data['event_participant_id']);
         $action->execute($run, $participant);
@@ -139,7 +139,7 @@ class LogisticsController extends Controller
     public function boardPassenger(Request $request, Event $event, TransportRun $run, TransportPassenger $passenger): RedirectResponse
     {
         $this->authorizeLogistics($request, $event);
-        abort_unless($run->event_id === $event->id && $passenger->transport_run_id === $run->id, 404);
+        abort_unless((int) $run->event_id === (int) $event->id && (int) $passenger->transport_run_id === (int) $run->id, 404);
 
         DB::transaction(function () use ($passenger): void {
             $locked = TransportPassenger::query()->whereKey($passenger->getKey())->lockForUpdate()->firstOrFail();

@@ -61,4 +61,27 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/login');
     }
+
+    public function test_login_rate_limiting_throttles_after_five_failed_attempts(): void
+    {
+        User::factory()->create([
+            'email' => 'ratelimit@example.com',
+            'password' => Hash::make('password123'),
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $response = $this->post('/login', [
+                'email' => 'ratelimit@example.com',
+                'password' => 'wrong-pass',
+            ]);
+            $response->assertSessionHasErrors('email');
+        }
+
+        $response = $this->post('/login', [
+            'email' => 'ratelimit@example.com',
+            'password' => 'wrong-pass',
+        ]);
+        $response->assertSessionHasErrors(['email']);
+        $this->assertStringContainsString('Terlalu banyak percobaan masuk', session('errors')->first('email'));
+    }
 }

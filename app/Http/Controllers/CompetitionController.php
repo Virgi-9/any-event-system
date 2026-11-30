@@ -18,6 +18,7 @@ use App\Models\Event;
 use App\Models\ResultSubmission;
 use App\Models\StandingSnapshot;
 use App\Support\EventDomainAccess;
+use App\Support\EventOwnershipValidator;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -128,7 +129,7 @@ class CompetitionController extends Controller
     public function draft(Request $request, Event $event, CompetitionMatch $match, EventDomainAccess $access, SaveMatchResultDraftAction $action): RedirectResponse
     {
         $access->authorize($request, $event, 'competition');
-        $this->assertMatchEvent($match, $event);
+        EventOwnershipValidator::assertMatch($match, $event);
         $data = $request->validate([
             'expected_version' => ['required', 'integer', 'min:0'],
             'lines' => ['required', 'array', 'min:2'],
@@ -144,7 +145,8 @@ class CompetitionController extends Controller
     public function submit(Request $request, Event $event, CompetitionMatch $match, ResultSubmission $submission, EventDomainAccess $access, SubmitMatchResultAction $action): RedirectResponse
     {
         $access->authorize($request, $event, 'competition');
-        $this->assertMatchEvent($match, $event);
+        EventOwnershipValidator::assertMatch($match, $event);
+        EventOwnershipValidator::assertSubmission($submission, $match);
         $data = $request->validate(['expected_version' => ['required', 'integer', 'min:0']]);
         $action->execute($match, $submission, $data['expected_version'], $request->user()->getKey());
 
@@ -154,7 +156,8 @@ class CompetitionController extends Controller
     public function confirm(Request $request, Event $event, CompetitionMatch $match, ResultSubmission $submission, EventDomainAccess $access, ConfirmMatchResultAction $action): RedirectResponse
     {
         $access->authorize($request, $event, 'competition');
-        $this->assertMatchEvent($match, $event);
+        EventOwnershipValidator::assertMatch($match, $event);
+        EventOwnershipValidator::assertSubmission($submission, $match);
         $data = $request->validate([
             'expected_version' => ['required', 'integer', 'min:0'],
             'reason' => ['nullable', 'string', 'max:1000'],
@@ -167,7 +170,7 @@ class CompetitionController extends Controller
     public function specialResult(Request $request, Event $event, CompetitionMatch $match, EventDomainAccess $access, RecordSpecialMatchResultAction $action): RedirectResponse
     {
         $access->authorize($request, $event, 'competition');
-        $this->assertMatchEvent($match, $event);
+        EventOwnershipValidator::assertMatch($match, $event);
         $data = $request->validate([
             'expected_version' => ['required', 'integer', 'min:0'],
             'exception_type' => ['required', 'string'],
@@ -182,7 +185,7 @@ class CompetitionController extends Controller
     public function generateFixtures(Request $request, Event $event, CompetitionStage $stage, EventDomainAccess $access, GenerateStageFixturesAction $action): RedirectResponse
     {
         $access->authorize($request, $event, 'competition');
-        abort_unless($stage->competition()->where('event_id', $event->getKey())->exists(), 404);
+        EventOwnershipValidator::assertStage($stage, $event);
         $action->execute($stage);
 
         return back()->with('success', 'Bagan pertandingan dibuat.');
@@ -191,7 +194,7 @@ class CompetitionController extends Controller
     public function publishStandings(Request $request, Event $event, StandingSnapshot $snapshot, EventDomainAccess $access, PublishStandingSnapshotAction $action): RedirectResponse
     {
         $access->authorize($request, $event, 'competition');
-        abort_unless($snapshot->stage()->whereHas('competition', fn ($query) => $query->where('event_id', $event->getKey()))->exists(), 404);
+        EventOwnershipValidator::assertSnapshot($snapshot, $event);
         $action->execute($snapshot);
 
         return back()->with('success', 'Klasemen dipublikasikan.');
@@ -200,7 +203,7 @@ class CompetitionController extends Controller
     public function schedule(Request $request, Event $event, CompetitionMatch $match, EventDomainAccess $access, ScheduleCompetitionMatchAction $action): RedirectResponse
     {
         $access->authorize($request, $event, 'competition');
-        $this->assertMatchEvent($match, $event);
+        EventOwnershipValidator::assertMatch($match, $event);
         $data = $request->validate([
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
@@ -210,10 +213,5 @@ class CompetitionController extends Controller
         $action->execute($match, CarbonImmutable::parse($data['starts_at']), CarbonImmutable::parse($data['ends_at']), $data['venue_id'] ?? null, $data['minimum_rest_minutes'] ?? 0);
 
         return back()->with('success', 'Jadwal pertandingan disimpan.');
-    }
-
-    private function assertMatchEvent(CompetitionMatch $match, Event $event): void
-    {
-        abort_unless($match->stage()->whereHas('competition', fn ($query) => $query->where('event_id', $event->getKey()))->exists(), 404);
     }
 }

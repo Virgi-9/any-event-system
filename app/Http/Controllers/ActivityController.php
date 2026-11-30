@@ -206,9 +206,12 @@ class ActivityController extends Controller
         $isEnrolledParticipant = false;
 
         if ($participantId) {
-            $isEnrolledParticipant = ActivityEnrollment::where('activity_id', $activity->id)
-                ->where('event_participant_id', $participantId)
-                ->exists();
+            $ep = EventParticipant::find($participantId);
+            if ($ep && (int) $ep->event_id === (int) $activity->event_id) {
+                $isEnrolledParticipant = ActivityEnrollment::where('activity_id', $activity->id)
+                    ->where('event_participant_id', $participantId)
+                    ->exists();
+            }
         }
 
         if (! $isAuthorizedStaff && ! $isEnrolledParticipant) {
@@ -240,13 +243,17 @@ class ActivityController extends Controller
             return response()->json(['error' => 'Data peserta tidak ditemukan.'], 404);
         }
 
-        $enrollment = ActivityEnrollment::firstOrCreate([
-            'activity_id' => $activity->id,
-            'event_participant_id' => $ep->id,
-        ], [
-            'enrolled_at' => now(),
-            'status' => 'confirmed',
-        ]);
+        if ((int) $ep->event_id !== (int) $activity->event_id) {
+            return response()->json(['error' => 'Kegiatan tidak sesuai dengan event peserta.'], 403);
+        }
+
+        $enrollment = ActivityEnrollment::where('activity_id', $activity->id)
+            ->where('event_participant_id', $ep->id)
+            ->first();
+
+        if (! $enrollment) {
+            return response()->json(['error' => 'Peserta belum terdaftar pada sesi agenda ini.'], 403);
+        }
 
         $enrollment->update([
             'attended_at' => now(),

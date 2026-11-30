@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\EventStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -86,5 +87,22 @@ class Event extends Model
     public function registrationForms(): HasMany
     {
         return $this->hasMany(RegistrationForm::class);
+    }
+
+    /**
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
+     */
+    public function scopeForLanding(Builder $query): Builder
+    {
+        return $query->with([
+            'activities' => fn ($q) => $q->orderBy('starts_at'),
+            'competitions' => fn ($q) => $q->whereIn('status', ['ready', 'live', 'completed']),
+            'competitions.stages.matches' => fn ($q) => $q->with([
+                'slots.entry',
+                'resultSubmissions.lines',
+                'resultConfirmations',
+            ])->orderByDesc('round_number')->orderBy('reference'),
+        ]);
     }
 }

@@ -95,7 +95,7 @@ class CommunicationController extends Controller
     public function preview(Request $request, Event $event, MessageCampaign $campaign, EventDomainAccess $access, PreviewCampaignRecipientsAction $action): JsonResponse
     {
         $access->authorize($request, $event, 'communications');
-        abort_unless($campaign->event_id === $event->getKey(), 404);
+        abort_unless((int) $campaign->event_id === (int) $event->getKey(), 404);
         $data = $request->validate(['category_ids' => ['array'], 'category_ids.*' => ['integer']]);
         $preview = $action->execute($event->getKey(), $data['category_ids'] ?? []);
 
@@ -109,7 +109,7 @@ class CommunicationController extends Controller
     public function approve(Request $request, Event $event, MessageCampaign $campaign, EventDomainAccess $access, ApproveCampaignAction $action): RedirectResponse
     {
         $access->authorize($request, $event, 'communications');
-        abort_unless($campaign->event_id === $event->getKey(), 404);
+        abort_unless((int) $campaign->event_id === (int) $event->getKey(), 404);
         $data = $request->validate(['category_ids' => ['array'], 'category_ids.*' => ['integer']]);
         $action->execute($campaign, $request->user()->getKey(), $data['category_ids'] ?? []);
 
@@ -119,7 +119,7 @@ class CommunicationController extends Controller
     public function send(Request $request, Event $event, MessageCampaign $campaign, EventDomainAccess $access, DispatchCampaignAction $action): RedirectResponse
     {
         $access->authorize($request, $event, 'communications');
-        abort_unless($campaign->event_id === $event->getKey(), 404);
+        abort_unless((int) $campaign->event_id === (int) $event->getKey(), 404);
         $action->execute($campaign, $request->user()->getKey());
 
         return back()->with('success', 'Pengiriman masuk antrean.');
@@ -156,7 +156,7 @@ class CommunicationController extends Controller
     public function downloadAsset(Request $request, Event $event, Asset $asset, EventDomainAccess $access, DownloadEventAssetAction $action): StreamedResponse
     {
         $access->authorize($request, $event, 'communications');
-        abort_unless($asset->event_id === $event->getKey(), 404);
+        abort_unless((int) $asset->event_id === (int) $event->getKey(), 404);
 
         return $action->execute($asset, $request->user()->getKey());
     }
@@ -185,7 +185,7 @@ class CommunicationController extends Controller
     public function publishAsset(Request $request, Event $event, Asset $asset, EventDomainAccess $access): RedirectResponse
     {
         $access->authorize($request, $event, 'communications');
-        abort_unless($asset->event_id === $event->getKey(), 404);
+        abort_unless((int) $asset->event_id === (int) $event->getKey(), 404);
         $asset->update(['published_at' => now('UTC')]);
 
         return back()->with('success', 'Aset dipublikasikan.');
@@ -219,7 +219,7 @@ class CommunicationController extends Controller
     public function approveScheduleChange(Request $request, Event $event, Announcement $announcement, EventDomainAccess $access): RedirectResponse
     {
         $access->authorize($request, $event, 'communications');
-        abort_unless($announcement->event_id === $event->getKey(), 404);
+        abort_unless((int) $announcement->event_id === (int) $event->getKey(), 404);
         DB::transaction(function () use ($announcement, $request): void {
             $locked = Announcement::query()->whereKey($announcement->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->kind !== 'schedule_change' || $locked->status !== 'draft') {

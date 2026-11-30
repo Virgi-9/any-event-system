@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Authorization\EventAuthorization;
 use App\Models\Event;
 use App\Models\RegistrationForm;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,9 +17,8 @@ class RegistrationFormController extends Controller
     public function index(Event $event, Request $request): JsonResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $event, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'events.manage');
 
         $forms = RegistrationForm::where('event_id', $event->id)
             ->withCount('responses')
@@ -44,9 +44,8 @@ class RegistrationFormController extends Controller
     public function store(Event $event, Request $request): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $event, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'events.manage');
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -82,9 +81,9 @@ class RegistrationFormController extends Controller
     public function update(Event $event, RegistrationForm $form, Request $request): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $event, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'events.manage');
+        abort_unless((int) $form->event_id === (int) $event->id, 404);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -111,9 +110,9 @@ class RegistrationFormController extends Controller
     public function toggle(Event $event, RegistrationForm $form, Request $request): RedirectResponse
     {
         $user = $request->user();
-        if ($user) {
-            EventAuthorization::authorize($user, $event, 'events.manage');
-        }
+        abort_unless($user instanceof User, 401);
+        EventAuthorization::authorize($user, $event, 'events.manage');
+        abort_unless((int) $form->event_id === (int) $event->id, 404);
 
         $form->update([
             'enabled' => ! $form->enabled,

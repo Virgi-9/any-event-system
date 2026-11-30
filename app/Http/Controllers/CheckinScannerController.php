@@ -88,11 +88,8 @@ class CheckinScannerController extends Controller
             ], 200);
         }
 
-        $scanner = $request->user() ?? User::first() ?? User::create([
-            'name' => 'Gate Operator',
-            'email' => 'operator@alamtri.local',
-            'password' => bcrypt('password123'),
-        ]);
+        $scanner = $request->user();
+        abort_unless($scanner instanceof User, 401, 'Unauthenticated');
 
         $result = $action->execute(
             $validated['pass_code'],
@@ -117,10 +114,9 @@ class CheckinScannerController extends Controller
         Request $request,
         CorrectAttendanceAction $action
     ): JsonResponse {
-        $staff = $request->user() ?? User::first();
-        if ($staff) {
-            EventAuthorization::authorize($staff, $eventParticipant->event, 'participants.manage');
-        }
+        $staff = $request->user();
+        abort_unless($staff instanceof User, 401, 'Unauthenticated');
+        EventAuthorization::authorize($staff, $eventParticipant->event, 'participants.manage');
 
         $validated = $request->validate([
             'status' => 'required|string|in:not_checked_in,checked_in,cancelled',
